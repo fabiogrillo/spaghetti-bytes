@@ -42,5 +42,9 @@ async function clearSessions() {
     }
 }
 
-// Run the script
-clearSessions();
+// Run only when executed directly: importing this file must never wipe sessions
+if (require.main === module) {
+    clearSessions();
+}
+
+module.exports = { clearSessions };

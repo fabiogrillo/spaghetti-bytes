@@ -14,12 +14,11 @@ const TEST_ENV = {
     NODE_ENV: 'production',
     MONGODB_URI: 'mongodb://127.0.0.1:1/spaghetti-bytes-test',
     SESSION_SECRET: 'test-session-secret',
-    JWT_SECRET: 'test-jwt-secret',
 };
 
 test('refuses to start when a required secret is missing', () => {
     const env = { ...process.env, ...TEST_ENV };
-    delete env.JWT_SECRET;
+    delete env.SESSION_SECRET;
 
     // Run from a temp dir so dotenv cannot fill the gap from a local .env file
     const result = spawnSync(process.execPath, ['-e', `require(${JSON.stringify(SERVER_PATH)})`], {
@@ -30,7 +29,7 @@ test('refuses to start when a required secret is missing', () => {
     });
 
     assert.notEqual(result.status, 0);
-    assert.match(result.stderr, /Missing required environment variables: JWT_SECRET/);
+    assert.match(result.stderr, /Missing required environment variables: SESSION_SECRET/);
 });
 
 test('sanitize strips operator and dotted keys at any depth', () => {
@@ -84,6 +83,40 @@ test('production app', async (t) => {
             body: JSON.stringify({ email: { $gt: '' }, password: 'x' }),
         });
         assert.equal(res.status, 400);
+    });
+
+    await t.test('does not return a token from login', async () => {
+        // Session-only auth: the login handler no longer issues JWTs. A bad
+        // password still reaches passport, which needs the DB, so only check
+        // that the validation path answers without a token field.
+        const res = await fetch(`${baseUrl}/api/login`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email: 'not-an-email', password: 'x' }),
+        });
+        assert.equal(res.status, 400);
+        assert.equal((await res.json()).token, undefined);
+    });
+
+    await t.test('rejects a forged Bearer token on admin routes', async () => {
+        const res = await fetch(`${baseUrl}/api/admin/cache/stats`, {
+            headers: { Authorization: 'Bearer forged.jwt.token' },
+        });
+        assert.equal(res.status, 401);
+    });
+
+    await t.test('requires login to clear the cache', async () => {
+        const res = await fetch(`${baseUrl}/api/admin/cache/clear`, { method: 'POST' });
+        assert.equal(res.status, 401);
+    });
+
+    await t.test('no longer exposes the contact form endpoint', async () => {
+        const res = await fetch(`${baseUrl}/api/conversations`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ userInfo: { name: '<b>x</b>', email: 'a@b.c' }, messages: [] }),
+        });
+        assert.equal(res.status, 404);
     });
 
     await t.test('returns JSON 404 for unknown routes', async () => {

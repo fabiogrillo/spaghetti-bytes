@@ -5,12 +5,6 @@ const express = require('express');
 const router = express.Router();
 const analyticsController = require('../controllers/analyticsController');
 
-// Middleware for optional authentication
-const optionalAuth = (req, res, next) => {
-    // Pass through even if not authenticated
-    next();
-};
-
 // Public routes
 
 // GET /api/analytics/quick-stats - Get quick statistics

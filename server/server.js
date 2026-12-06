@@ -8,7 +8,6 @@ const MongoStore = require("connect-mongo");
 const passport = require("passport");
 const LocalStrategy = require("passport-local").Strategy;
 const bcrypt = require("bcrypt");
-const jwt = require("jsonwebtoken");
 const helmet = require("helmet");
 const compression = require("compression");
 
@@ -16,8 +15,8 @@ const compression = require("compression");
 dotenv.config();
 
 // Refuse to start without the secrets. Falling back to a default value would
-// let anyone who reads this repo sign session cookies and JWTs.
-const REQUIRED_ENV = ["MONGODB_URI", "SESSION_SECRET", "JWT_SECRET"];
+// let anyone who reads this repo sign session cookies.
+const REQUIRED_ENV = ["MONGODB_URI", "SESSION_SECRET"];
 const missingEnv = REQUIRED_ENV.filter((name) => !process.env[name]);
 if (missingEnv.length > 0) {
   throw new Error(`Missing required environment variables: ${missingEnv.join(", ")}`);
@@ -29,7 +28,6 @@ const User = require("./models/User");
 // Routes
 const storyRoutes = require("./routes/storyRoute");
 const goalRoutes = require("./routes/goalRoute");
-const conversationRoutes = require("./routes/conversationRoute");
 const newsletterRoutes = require("./routes/newsletterRoute");
 const analyticsRoutes = require("./routes/analyticsRoute");
 const sitemapRoutes = require("./routes/sitemapRoute");
@@ -131,7 +129,7 @@ const corsOptions = {
   },
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization'],
+  allowedHeaders: ['Content-Type'],
   optionsSuccessStatus: 200
 };
 
@@ -196,7 +194,7 @@ passport.serializeUser((user, done) => {
 
 passport.deserializeUser(async (id, done) => {
   try {
-    const user = await User.findById(id);
+    const user = await User.findById(id).select("-password");
     done(null, user);
   } catch (error) {
     done(error);
@@ -221,12 +219,6 @@ app.post("/api/login", authLimiter, authValidation.login, async (req, res, next)
         return res.status(500).json({ message: "Login failed" });
       }
 
-      const token = jwt.sign(
-        { userId: user._id, email: user.email },
-        process.env.JWT_SECRET,
-        { expiresIn: '7d' }
-      );
-
       return res.json({
         message: "Login successful",
         user: {
@@ -234,7 +226,6 @@ app.post("/api/login", authLimiter, authValidation.login, async (req, res, next)
           email: user.email,
           username: user.username,
         },
-        token
       });
     });
   })(req, res, next);
@@ -290,7 +281,6 @@ app.get("/api/stories/:id", cacheStory, (req, res, next) => {
 // Use routes without caching for write operations
 app.use("/api/stories", storyRoutes);
 app.use("/api/goals", goalRoutes);
-app.use("/api/conversations", conversationRoutes);
 app.use("/api/newsletter", newsletterRoutes);
 app.use("/api/analytics", analyticsRoutes);
 

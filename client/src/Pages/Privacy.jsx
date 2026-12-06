@@ -72,7 +72,7 @@ const Privacy = () => {
                     <li><strong>Navigation information:</strong> Pages visited, time spent on site</li>
                     <li><strong>Technical information:</strong> Browser type, operating system</li>
                     <li><strong>Cookies:</strong> To save your preferences (theme, language)</li>
-                    <li><strong>Contact details:</strong> Only if you use the chatbot (name, email)</li>
+                    <li><strong>Newsletter:</strong> Only if you subscribe (email address, plus the IP address and browser used to sign up)</li>
                 </ul>
 
                 <h2>2. How I Use Information</h2>
