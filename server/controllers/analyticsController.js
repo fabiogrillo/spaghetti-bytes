@@ -8,13 +8,12 @@ const Goal = require('../models/Goal');
 exports.getDashboardStats = async (req, res) => {
     try {
         // Get story count
-        const totalStories = await Story.countDocuments({ published: true });
+        const totalStories = await Story.countDocuments();
 
         // Get stories from last month
         const lastMonth = new Date();
         lastMonth.setMonth(lastMonth.getMonth() - 1);
         const lastMonthStories = await Story.countDocuments({
-            published: true,
             createdAt: { $gte: lastMonth }
         });
 
@@ -28,7 +27,6 @@ exports.getDashboardStats = async (req, res) => {
 
         const recentActivity = {
             stories: await Story.countDocuments({
-                published: true,
                 createdAt: { $gte: last7Days }
             }),
             goals: await Goal.countDocuments({
@@ -77,10 +75,12 @@ exports.getQuickStats = async (req, res) => {
 // Get trending content
 exports.getTrendingContent = async (req, res) => {
     try {
-        const trendingStories = await Story.find({ published: true })
-            .sort({ views: -1 })
+        // Stories have no views/slug fields; rank by likes instead
+        const trendingStories = await Story.find()
+            .sort({ likes: -1 })
             .limit(5)
-            .select('title slug views');
+            .select('title likes createdAt')
+            .lean();
 
         res.json({
             trendingStories

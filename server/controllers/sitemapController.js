@@ -6,8 +6,8 @@ const SITE_URL = process.env.FRONTEND_URL || 'https://spaghettibytes.blog';
 // Generate XML Sitemap
 exports.generateSitemap = async (req, res) => {
   try {
-    // Fetch all published stories
-    const stories = await Story.find({ published: true })
+    // Every story is public: the Story schema has no draft/published flag
+    const stories = await Story.find()
       .select('_id updatedAt createdAt')
       .lean();
 
