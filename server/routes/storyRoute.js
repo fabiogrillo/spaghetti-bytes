@@ -8,7 +8,6 @@ const {
   createStory,
   updateStory,
   deleteStory,
-  toggleLike,
   crosspostStory,
   storyValidationRules,
   validateStory,
@@ -32,9 +31,6 @@ router.put("/:id", requireAuth, requireAdmin, storyValidationRules, validateStor
 
 // Route to delete a story by ID (protected - admin only)
 router.delete("/:id", requireAuth, requireAdmin, deleteStory);
-
-// Route to toggle like on a story
-router.post("/:id/like", toggleLike);
 
 // Cross-post an existing story to Dev.to and/or Hashnode (admin only)
 router.post("/:id/crosspost", requireAuth, requireAdmin, crosspostStory);
