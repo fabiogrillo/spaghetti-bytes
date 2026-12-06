@@ -13,9 +13,7 @@ const {
 
 const { requireAuth, requireAdmin } = require("../middleware/auth");
 const { newsletterLimiter, apiLimiter } = require("../middleware/rateLimiter");
-const { newsletterValidation, queryValidation, sanitizeMongo } = require("../middleware/validation");
-
-router.use(sanitizeMongo);
+const { newsletterValidation, queryValidation } = require("../middleware/validation");
 
 // ── Public routes ─────────────────────────────────────────────────────────────
 

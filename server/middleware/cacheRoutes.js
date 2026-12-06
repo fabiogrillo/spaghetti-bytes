@@ -1,6 +1,7 @@
 // server/middleware/cacheRoutes.js - Cache integration for routes
 
 const cache = require('../utils/simpleCache');
+const { requireAuth, requireAdmin } = require('./auth');
 
 /**
  * Cache middleware for different route types
@@ -69,19 +70,12 @@ const invalidateGoalsCache = () => {
  */
 const cacheAdminRoutes = (app) => {
     // Get cache stats
-    app.get('/api/admin/cache/stats', (req, res) => {
-        if (!req.isAuthenticated()) {
-            return res.status(401).json({ error: 'Unauthorized' });
-        }
+    app.get('/api/admin/cache/stats', requireAuth, requireAdmin, (req, res) => {
         res.json(cache.getStats());
     });
 
     // Clear cache
-    app.post('/api/admin/cache/clear', (req, res) => {
-        if (!req.isAuthenticated()) {
-            return res.status(401).json({ error: 'Unauthorized' });
-        }
-
+    app.post('/api/admin/cache/clear', requireAuth, requireAdmin, (req, res) => {
         const { pattern } = req.body;
         cache.clear(pattern);
 

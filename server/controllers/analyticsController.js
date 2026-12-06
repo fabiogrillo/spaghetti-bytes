@@ -3,8 +3,6 @@
 
 const Story = require('../models/Story');
 const Goal = require('../models/Goal');
-const User = require('../models/User');
-const Conversation = require('../models/Conversation');
 
 // Get dashboard statistics
 exports.getDashboardStats = async (req, res) => {
@@ -23,11 +21,6 @@ exports.getDashboardStats = async (req, res) => {
         // Get goals count
         const totalGoals = await Goal.countDocuments();
         const completedGoals = await Goal.countDocuments({ completed: true });
-
-        // Get user/visitor statistics
-        const registeredUsers = await User.countDocuments();
-        const uniqueConversations = await Conversation.countDocuments();
-        const estimatedVisitors = registeredUsers + uniqueConversations;
 
         // Get recent activity metrics
         const last7Days = new Date();
@@ -54,11 +47,6 @@ exports.getDashboardStats = async (req, res) => {
                     total: totalGoals,
                     completed: completedGoals,
                     recent: recentActivity.goals
-                },
-                visitors: {
-                    total: estimatedVisitors,
-                    registered: registeredUsers,
-                    anonymous: uniqueConversations
                 }
             }
         });
@@ -71,19 +59,14 @@ exports.getDashboardStats = async (req, res) => {
 // Get quick stats (lighter version for components)
 exports.getQuickStats = async (req, res) => {
     try {
-        const [stories, goals, users] = await Promise.all([
+        const [stories, goals] = await Promise.all([
             Story.countDocuments(),
-            Goal.countDocuments(),
-            User.countDocuments()
+            Goal.countDocuments()
         ]);
-
-        const conversations = await Conversation.countDocuments();
-        const visitors = users + conversations;
 
         res.json({
             stories,
-            goals,
-            visitors
+            goals
         });
     } catch (error) {
         console.error('Error fetching quick stats:', error);
