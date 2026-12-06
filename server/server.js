@@ -10,12 +10,18 @@ const LocalStrategy = require("passport-local").Strategy;
 const bcrypt = require("bcrypt");
 const jwt = require("jsonwebtoken");
 const helmet = require("helmet");
-const mongoSanitize = require("express-mongo-sanitize");
 const compression = require("compression");
-const path = require("path");
 
 // Load environment variables
 dotenv.config();
+
+// Refuse to start without the secrets. Falling back to a default value would
+// let anyone who reads this repo sign session cookies and JWTs.
+const REQUIRED_ENV = ["MONGODB_URI", "SESSION_SECRET", "JWT_SECRET"];
+const missingEnv = REQUIRED_ENV.filter((name) => !process.env[name]);
+if (missingEnv.length > 0) {
+  throw new Error(`Missing required environment variables: ${missingEnv.join(", ")}`);
+}
 
 // Models
 const User = require("./models/User");
@@ -30,7 +36,8 @@ const sitemapRoutes = require("./routes/sitemapRoute");
 
 // Middleware
 const { apiLimiter, authLimiter } = require("./middleware/rateLimiter");
-const { authValidation, sanitizeMongo } = require("./middleware/validation");
+const { authValidation } = require("./middleware/validation");
+const { mongoSanitize, parseQuery } = require("./middleware/mongoSanitize");
 
 // Cache middleware
 const {
@@ -49,6 +56,9 @@ const app = express();
 // ====================================
 
 app.set('trust proxy', 1);
+
+// Strip MongoDB operators from query strings at parse time (see mongoSanitize.js)
+app.set('query parser', parseQuery);
 
 // Helmet for security headers
 app.use(helmet({
@@ -81,8 +91,17 @@ app.use(compression({
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 
+// Express 5 leaves req.body undefined when no parser matched; handlers
+// destructure it, so default it to an empty object as Express 4 did.
+app.use((req, res, next) => {
+  if (req.body === undefined) req.body = {};
+  next();
+});
+
 // MongoDB sanitization (must run after body parsing so req.body is populated)
-app.use(mongoSanitize());
+app.use(mongoSanitize({
+  onSanitize: (req) => console.warn(`Stripped MongoDB operators from request body, IP: ${req.ip}`)
+}));
 
 // Rate limiting
 app.use('/api/', apiLimiter);
@@ -123,7 +142,7 @@ app.use(cors(corsOptions));
 // ====================================
 
 const sessionConfig = {
-  secret: process.env.SESSION_SECRET || 'default-secret-change-in-production',
+  secret: process.env.SESSION_SECRET,
   resave: false,
   saveUninitialized: false,
   store: MongoStore.create({
@@ -204,7 +223,7 @@ app.post("/api/login", authLimiter, authValidation.login, async (req, res, next)
 
       const token = jwt.sign(
         { userId: user._id, email: user.email },
-        process.env.JWT_SECRET || 'default-jwt-secret',
+        process.env.JWT_SECRET,
         { expiresIn: '7d' }
       );
 
@@ -280,42 +299,6 @@ cacheAdminRoutes(app);
 
 // Sitemap and robots.txt (no /api prefix)
 app.use("/", sitemapRoutes);
-
-// ====================================
-// STATIC FILES (for production)
-// ====================================
-
-if (process.env.NODE_ENV === 'production') {
-  // Serve optimized images
-  app.use('/images', express.static(path.join(__dirname, '../uploads/optimized'), {
-    maxAge: '30d',
-    etag: true,
-    lastModified: true,
-    setHeaders: (res, path) => {
-      if (path.endsWith('.webp')) {
-        res.setHeader('Content-Type', 'image/webp');
-      }
-      res.setHeader('Cache-Control', 'public, max-age=2592000, immutable');
-    }
-  }));
-
-  // Serve React build
-  app.use(express.static(path.join(__dirname, '../client/build'), {
-    maxAge: '1d',
-    etag: true,
-    lastModified: true,
-    setHeaders: (res, path) => {
-      if (path.match(/\.[0-9a-f]{8}\./)) {
-        res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
-      }
-    }
-  }));
-
-  // Handle React routing
-  app.get('*', (req, res) => {
-    res.sendFile(path.join(__dirname, '../client/build', 'index.html'));
-  });
-}
 
 // ====================================
 // ERROR HANDLING

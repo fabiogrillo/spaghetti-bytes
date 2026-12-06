@@ -40,7 +40,7 @@ const requireAuth = async (req, res, next) => {
         }
         
         // Verify the JWT token
-        const decoded = jwt.verify(token, process.env.JWT_SECRET || 'your-secret-key');
+        const decoded = jwt.verify(token, process.env.JWT_SECRET);
         
         // Check if token is expired
         if (decoded.exp && decoded.exp < Date.now() / 1000) {
@@ -157,7 +157,7 @@ const optionalAuth = async (req, res, next) => {
         
         if (token) {
             try {
-                const decoded = jwt.verify(token, process.env.JWT_SECRET || 'your-secret-key');
+                const decoded = jwt.verify(token, process.env.JWT_SECRET);
                 const user = await User.findById(decoded.userId).select('-password');
                 if (user) {
                     req.user = user;

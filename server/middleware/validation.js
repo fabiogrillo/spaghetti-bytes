@@ -1,5 +1,4 @@
 const { body, param, query, validationResult } = require('express-validator');
-const mongoSanitize = require('express-mongo-sanitize');
 
 /**
  * Handle validation errors
@@ -231,16 +230,6 @@ const fileValidation = {
 };
 
 /**
- * Sanitize MongoDB queries to prevent NoSQL injection
- */
-const sanitizeMongo = mongoSanitize({
-    replaceWith: '_',
-    onSanitize: ({ req, key }) => {
-        console.warn(`Attempted NoSQL injection in ${key} from IP: ${req.ip}`);
-    }
-});
-
-/**
  * Custom validators
  */
 const customValidators = {
@@ -270,6 +259,5 @@ module.exports = {
     contentValidation,
     queryValidation,
     fileValidation,
-    sanitizeMongo,
     customValidators
 };
