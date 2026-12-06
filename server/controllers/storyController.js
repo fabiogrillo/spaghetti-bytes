@@ -141,6 +141,12 @@ const deleteStory = async (req, res) => {
   }
 };
 
+// Escape text before interpolating it into HTML
+const escapeHtml = (value) =>
+  String(value ?? "").replace(/[&<>"']/g, (ch) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+  })[ch]);
+
 // Return a server-side rendered HTML page for a story.
 // Used by scrapers and bots that cannot execute client-side React.
 const getStoryPreview = async (req, res) => {
@@ -151,7 +157,7 @@ const getStoryPreview = async (req, res) => {
     }
 
     const cleanContent = stripBase64Images(story.content);
-    const tags = (story.tags || []).map((t) => `<span>#${t}</span>`).join(" ");
+    const tags = (story.tags || []).map((t) => `<span>#${escapeHtml(t)}</span>`).join(" ");
     const date = new Date(story.createdAt).toLocaleDateString("en-US", {
       year: "numeric", month: "long", day: "numeric",
     });
@@ -163,8 +169,8 @@ const getStoryPreview = async (req, res) => {
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>${story.title}</title>
-  <meta name="description" content="${(story.summary || "").replace(/"/g, "&quot;")}" />
+  <title>${escapeHtml(story.title)}</title>
+  <meta name="description" content="${escapeHtml(story.summary)}" />
   <meta name="author" content="Fabio Grillo" />
   <link rel="canonical" href="${canonicalUrl}" />
   <style>
@@ -180,9 +186,9 @@ const getStoryPreview = async (req, res) => {
 </head>
 <body>
   <article>
-    <h1>${story.title}</h1>
+    <h1>${escapeHtml(story.title)}</h1>
     <div class="meta">By Fabio Grillo · ${date} · <a href="${canonicalUrl}">Originally published on Spaghetti Bytes</a></div>
-    <div class="summary">${story.summary || ""}</div>
+    <div class="summary">${escapeHtml(story.summary)}</div>
     ${cleanContent}
     <hr />
     <p><em>Tags: ${tags}</em></p>
@@ -305,34 +311,6 @@ const crosspostStory = async (req, res) => {
   }
 };
 
-// Toggle like on a story
-const toggleLike = async (req, res) => {
-  try {
-    const { id } = req.params;
-    const story = await Story.findById(id);
-
-    if (!story) {
-      return res.status(404).json({ error: 'Story not found' });
-    }
-
-    // Simple increment/decrement logic
-    // Frontend will track if user already liked
-    const { action } = req.body; // 'add' or 'remove'
-
-    if (action === 'add') {
-      story.likes = (story.likes || 0) + 1;
-    } else if (action === 'remove' && story.likes > 0) {
-      story.likes -= 1;
-    }
-
-    await story.save();
-    res.json({ likes: story.likes });
-  } catch (error) {
-    console.error('Toggle like error:', error);
-    res.status(500).json({ error: 'Failed to toggle like' });
-  }
-};
-
 module.exports = {
   getStories,
   getStoryById,
@@ -340,8 +318,8 @@ module.exports = {
   createStory,
   updateStory,
   deleteStory,
-  toggleLike,
   crosspostStory,
+  escapeHtml,
   storyValidationRules,
   validateStory,
 };
