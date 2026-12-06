@@ -1,10 +1,11 @@
 # 🍝 Spaghetti Bytes - Technical Blog Platform
 
 <div align="center">
-  <img src="https://img.shields.io/badge/React-18.3.1-61DAFB?style=for-the-badge&logo=react" alt="React" />
-  <img src="https://img.shields.io/badge/Node.js-Express-339933?style=for-the-badge&logo=node.js" alt="Node.js" />
-  <img src="https://img.shields.io/badge/MongoDB-6.0+-47A248?style=for-the-badge&logo=mongodb" alt="MongoDB" />
-  <img src="https://img.shields.io/badge/Tailwind-3.4.4-06B6D4?style=for-the-badge&logo=tailwindcss" alt="Tailwind" />
+  <img src="https://img.shields.io/badge/React-18-61DAFB?style=for-the-badge&logo=react" alt="React" />
+  <img src="https://img.shields.io/badge/Vite-8-646CFF?style=for-the-badge&logo=vite" alt="Vite" />
+  <img src="https://img.shields.io/badge/Express-5-000000?style=for-the-badge&logo=express" alt="Express" />
+  <img src="https://img.shields.io/badge/MongoDB-Atlas-47A248?style=for-the-badge&logo=mongodb" alt="MongoDB" />
+  <img src="https://img.shields.io/badge/Tailwind-3-06B6D4?style=for-the-badge&logo=tailwindcss" alt="Tailwind" />
   <img src="https://img.shields.io/badge/Deployed%20on-Vercel-000000?style=for-the-badge&logo=vercel" alt="Vercel" />
 </div>
 
@@ -19,565 +20,199 @@
 - [Overview](#-overview)
 - [Features](#-features)
 - [Tech Stack](#-tech-stack)
-- [Architecture](#-architecture)
-- [Installation](#-installation)
-- [API Documentation](#-api-documentation)
-- [Frontend Documentation](#-frontend-documentation)
-- [Backend Documentation](#-backend-documentation)
+- [Project Structure](#-project-structure)
+- [Getting Started](#-getting-started)
+- [API Reference](#-api-reference)
+- [Security](#-security)
+- [Testing & CI](#-testing--ci)
 - [Deployment](#-deployment)
-- [Contributing](#-contributing)
 
 ## 🌟 Overview
 
-Spaghetti Bytes is a full-stack blog platform that combines playful cartoon aesthetics with serious technical content. Built with React, Node.js, and MongoDB, it features a unique design system, advanced content management, and interactive features like comments, reactions, and a chat bot.
+Spaghetti Bytes is a full-stack blog that combines playful cartoon aesthetics with serious technical content. The frontend is a React single-page app built with Vite, and the backend is an Express API on MongoDB. Both deploy together on Vercel.
 
 ### 🎯 Core Philosophy
 - **Approachable Technical Content**: Making complex topics digestible
-- **Interactive Learning**: Engage readers through comments and reactions
 - **Visual Appeal**: Cartoon-themed design that makes reading fun
-- **Performance First**: Optimized for speed and SEO
+- **Performance First**: Fast builds, cached responses, SEO-friendly feeds and previews
 
 ## ✨ Features
 
-### Content Management
-- **Rich Text Editor** (TipTap) with syntax highlighting
-- **Comment System** with moderation workflow
-- **Reactions** (likes, hearts, claps)
-- **Newsletter Integration** with analytics
-- **RSS/Atom/JSON Feed** generation
-- **Medium Cross-posting** capability
+### Reading
+- **Story pages** with table of contents, reading progress bar and share buttons
+- **Search & tag filters** on the blog wall
+- **Goals page** tracking personal milestones
+- **Cartoon / Night themes**, persisted in the browser
+- **Newsletter** with double opt-in and one-click unsubscribe
+- **RSS, Atom and JSON feeds**, plus an XML sitemap
+- **Server-rendered previews** (`/api/stories/:id/preview`) for scrapers and social cards
+- **Cookie consent** banner and settings, donation button
 
-### User Experience
-- **Dark/Light Theme** (Cartoon/Night modes)
-- **Progressive Web App** capabilities
-- **Responsive Design** (mobile-first)
-- **Interactive Chat Bot** for contact
-- **Reading Progress** indicator
-- **Search & Filter** functionality
-
-### Admin Features
-- **Dashboard** with analytics
-- **Comment Moderation** panel
-- **Content Scheduling**
-- **SEO Optimization** tools
-- **Cache Management**
-- **Email Notifications**
+### Writing & Admin
+- **Rich text editor** (TipTap) with syntax-highlighted code blocks and images
+- **Story and goal management** tables
+- **Cross-posting** to Dev.to and Hashnode with a canonical link back to the blog
+- **Email to subscribers** when a new story is published
+- **Dashboard** with story and goal counters
 
 ## 🛠 Tech Stack
 
-### Frontend (`/client`)
-```json
-{
-  "core": {
-    "react": "18.3.1",
-    "react-router-dom": "6.24.0",
-    "axios": "1.7.2"
-  },
-  "ui": {
-    "tailwindcss": "3.4.4",
-    "daisyui": "4.12.10",
-    "framer-motion": "11.2.12"
-  },
-  "editor": {
-    "@tiptap/react": "2.5.9",
-    "@tiptap/starter-kit": "2.5.9",
-    "highlight.js": "11.10.0"
-  },
-  "utilities": {
-    "date-fns": "3.6.0",
-    "react-hot-toast": "2.4.1",
-    "react-icons": "5.2.1"
-  }
-}
-```
+| Layer | Technologies |
+|---|---|
+| Frontend (`/client`) | React 18, React Router 7, Vite 8 (Rolldown), Tailwind CSS 3 + DaisyUI 4, TipTap 3, Framer Motion, react-helmet-async |
+| Backend (`/server`) | Node.js 24, Express 5, Mongoose 8, Passport (local) + express-session + connect-mongo, Nodemailer, Helmet, express-rate-limit, express-validator |
+| Data | MongoDB Atlas |
+| Hosting | Vercel (`@vercel/node` for the API, `@vercel/static-build` for the client) |
+| Tests | Vitest + Testing Library (client), `node:test` (server), GitHub Actions |
 
-### Backend (`/server`)
-```json
-{
-  "core": {
-    "express": "4.19.2",
-    "mongoose": "8.4.4",
-    "mongodb": "6.8.0"
-  },
-  "auth": {
-    "passport": "0.7.0",
-    "passport-local": "1.0.0",
-    "bcrypt": "5.1.1",
-    "express-session": "1.18.0"
-  },
-  "middleware": {
-    "cors": "2.8.5",
-    "helmet": "8.1.0",
-    "compression": "1.8.1",
-    "express-rate-limit": "8.0.1"
-  },
-  "utilities": {
-    "nodemailer": "6.10.1",
-    "express-validator": "7.2.1",
-    "dotenv": "16.6.1"
-  }
-}
-```
+## 🏗 Project Structure
 
-## 🏗 Architecture
-
-### Directory Structure
 ```
 spaghetti-bytes/
-├── client/                    # React Frontend
-│   ├── public/               
+├── client/                  # React + Vite SPA
+│   ├── index.html           # Vite entry (loads src/index.jsx)
+│   ├── public/              # Favicons, manifest, robots.txt
 │   ├── src/
-│   │   ├── Assets/           # Images, animations
-│   │   ├── Components/       # Reusable components
-│   │   │   ├── CommentSection.js    # Comment system with delete
-│   │   │   ├── ImprovedNavbar.js    # Navigation with auth
-│   │   │   ├── TipTapEditor.js      # Rich text editor
-│   │   │   ├── ChatBot.js           # Interactive contact
-│   │   │   └── ...
-│   │   ├── Pages/            # Route components
-│   │   │   ├── Blog.js              
-│   │   │   ├── StoryVisualizer.js   
-│   │   │   ├── StoryPublisher.js    
-│   │   │   ├── ModerateComments.js  
-│   │   │   └── ...
-│   │   ├── hooks/            # Custom React hooks
-│   │   ├── utils/            # Helper functions
-│   │   └── Api.js            # API service layer
-│   └── package.json
-│
-├── server/                   # Express Backend
-│   ├── controllers/          
-│   │   ├── storyController.js
-│   │   ├── commentController.js     # With delete methods
-│   │   ├── newsletterController.js
-│   │   └── ...
-│   ├── models/              
-│   │   ├── Story.js
-│   │   ├── Comment.js               # With moderation fields
-│   │   ├── User.js
-│   │   └── ...
-│   ├── routes/              
-│   │   ├── storyRoute.js
-│   │   ├── commentRoute.js          # With admin delete routes
-│   │   └── ...
-│   ├── middleware/          
-│   ├── utils/               
-│   ├── server.js            
-│   └── package.json
-│
-├── vercel.json              # Deployment config
-└── README.md
+│   │   ├── Components/      # Navbar, editor, story cards, newsletter widget, ...
+│   │   ├── Pages/           # Home, Blog, StoryVisualizer, Goals, admin pages, ...
+│   │   ├── hooks/ utils/    # Shared logic
+│   │   └── Api.js           # Axios instance
+│   └── vite.config.mjs      # Build, dev proxy and Vitest config
+├── server/                  # Express API
+│   ├── controllers/         # Stories, goals, newsletter, analytics, feeds, sitemap
+│   ├── middleware/          # Auth, validation, rate limits, cache, Mongo sanitizer
+│   ├── models/              # User, Story, Goal, Newsletter, Analytics
+│   ├── routes/
+│   ├── scripts/             # clearSessions.js (maintenance)
+│   ├── __tests__/           # node:test suites
+│   └── server.js            # App entry, also the Vercel function
+├── .github/workflows/ci.yml
+└── vercel.json
 ```
 
-## 📡 API Documentation
+## 🚀 Getting Started
 
-### Base URL
-- Development: `http://localhost:5000/api`
-- Production: `https://api.spaghettibytes.blog/api`
-
-### Authentication
-```http
-POST /api/login
-POST /api/logout
-POST /api/register
-GET  /api/auth/status
-```
-
-### Stories/Articles
-```http
-GET    /api/stories              # Get all stories
-GET    /api/stories/:id          # Get single story
-POST   /api/stories/publish      # Create story (auth)
-PUT    /api/stories/:id          # Update story (auth)
-DELETE /api/stories/:id          # Delete story (auth)
-GET    /api/stories/:id/reactions
-POST   /api/stories/:id/reactions
-```
-
-### Comments System
-```http
-GET    /api/comments/story/:storyId     # Get comments
-POST   /api/comments/story/:storyId     # Create comment
-POST   /api/comments/:id/reaction       # Add reaction
-POST   /api/comments/:id/flag           # Flag comment
-DELETE /api/comments/:id                # Delete (owner)
-DELETE /api/comments/:id/admin          # Force delete (admin)
-
-# Admin routes
-GET    /api/comments/moderate           # Pending comments
-GET    /api/comments/pending-count      # Badge count
-POST   /api/comments/:id/approve        # Approve
-POST   /api/comments/:id/reject         # Reject
-GET    /api/comments/stats              # Statistics
-```
-
-### Newsletter
-```http
-POST   /api/newsletter/subscribe
-POST   /api/newsletter/unsubscribe
-GET    /api/newsletter/stats            # Admin only
-POST   /api/newsletter/send             # Admin only
-```
-
-### Goals
-```http
-GET    /api/goals
-GET    /api/goals/:id
-POST   /api/goals                       # Admin only
-PUT    /api/goals/:id                   # Admin only
-DELETE /api/goals/:id                   # Admin only
-```
-
-### Chat/Conversations
-```http
-POST   /api/conversations               # Create conversation
-GET    /api/conversations               # Get all (auth)
-GET    /api/conversations/:id           # Get single (auth)
-POST   /api/conversations/:id/reply     # Add reply (auth)
-```
-
-### Feeds
-```http
-GET    /api/rss/feed.xml                # RSS 2.0
-GET    /api/rss/atom.xml                # Atom
-GET    /api/rss/feed.json               # JSON Feed
-```
-
-## 🎨 Frontend Documentation
-
-### Key Components
-
-#### CommentSection.js
-- **Features**: 
-  - Nested comments support
-  - Admin delete functionality
-  - Moderation workflow
-  - Reactions system
-  - Collapsible comment form
-- **Props**: `storyId`, `username`, `isAuthenticated`
-
-#### TipTapEditor.js
-- **Features**:
-  - Rich text editing
-  - Code syntax highlighting
-  - Image upload
-  - Markdown shortcuts
-- **Usage**: Used in StoryPublisher for content creation
-
-#### ImprovedNavbar.js
-- **Features**:
-  - Responsive design
-  - Theme toggle (Cartoon/Night)
-  - Authentication state
-  - Pending comments badge (admin)
-  - Mobile sidebar
-
-#### ChatBot.js
-- **Features**:
-  - Interactive conversation
-  - Email notifications
-  - Conversation persistence
-  - Animated UI
-
-### State Management
-- **Authentication**: Session-based with Express
-- **Theme**: LocalStorage persistence
-- **Comments**: Real-time updates for admin
-- **Reactions**: Optimistic UI updates
-
-### Styling System
-```css
-/* Custom Tailwind utilities */
-.shadow-cartoon {
-  box-shadow: 3px 3px 0px rgba(0, 0, 0, 1);
-}
-
-.rounded-cartoon {
-  border-radius: 8px;
-}
-
-/* Theme colors */
---cartoon-purple: #A855F7
---cartoon-blue: #3B82F6
---cartoon-green: #10B981
---cartoon-pink: #EC4899
---cartoon-yellow: #FBBF24
-```
-
-## 🔧 Backend Documentation
-
-### Database Schema
-
-#### Story Model
-```javascript
-{
-  title: String,
-  slug: String,
-  content: String,
-  author: String,
-  summary: String,
-  tags: [String],
-  coverImage: String,
-  readingTime: Number,
-  reactions: {
-    likes: [String],
-    hearts: [String],
-    shares: Number
-  },
-  commentCount: Number,
-  published: Boolean,
-  featured: Boolean,
-  createdAt: Date,
-  updatedAt: Date
-}
-```
-
-#### Comment Model
-```javascript
-{
-  story: ObjectId,
-  content: String,
-  author: {
-    name: String,
-    email: String,
-    userId: ObjectId,
-    sessionId: String
-  },
-  parentComment: ObjectId,
-  status: 'pending' | 'approved' | 'rejected' | 'spam',
-  reactions: {
-    likes: [String],
-    hearts: [String],
-    claps: [String],
-    totalCount: Number
-  },
-  moderatedBy: ObjectId,
-  moderatedAt: Date,
-  flagReason: String,
-  createdAt: Date
-}
-```
-
-### Middleware
-
-#### Authentication
-```javascript
-// Session-based auth with Passport.js
-passport.use(new LocalStrategy({...}))
-
-// Admin middleware
-const isAdmin = (req, res, next) => {
-  if (req.user?.role === 'admin') next();
-  else res.status(403).json({error: 'Admin required'});
-}
-```
-
-#### Rate Limiting
-```javascript
-// API rate limiting
-const limiter = rateLimit({
-  windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 100 // limit each IP to 100 requests
-});
-```
-
-#### Caching
-- RSS feeds: 1 hour
-- Stories: 10 minutes
-- Analytics: 5 minutes
-- Goals: 10 minutes
-
-### Email Configuration
-```javascript
-// Nodemailer setup for notifications
-const transporter = nodemailer.createTransport({
-  service: 'gmail',
-  auth: {
-    user: process.env.EMAIL_USER,
-    pass: process.env.EMAIL_PASS
-  }
-});
-```
-
-## 🚨 Security Features
-
-### Authentication & Authorization
-- **Session-based Authentication** with Passport.js
-- **CSRF Protection** via express-rate-limit
-- **Input Validation** with express-validator
-- **SQL/NoSQL Injection Prevention** via mongo-sanitize
-- **XSS Protection** with helmet
-- **Content Security Policy** headers
-
-### Data Protection
-- **Password Hashing** with bcrypt (12 rounds)
-- **Environment Variables** for sensitive data
-- **Rate Limiting** on API endpoints
-- **CORS Configuration** for cross-origin requests
-- **HTTPS Enforcement** in production
-
-### Newsletter Security
-- **Email Validation** with regex patterns
-- **Token-based Confirmation** for subscriptions
-- **Unsubscribe Protection** with secure tokens
-- **Admin-only Campaign Management**
-
-## 🐛 Known Issues & Solutions
-
-### Newsletter Subscription Issue (FIXED)
-**Problem**: Users received errors when subscribing to newsletter
-**Cause**: Hardcoded localhost URL in confirmation emails
-**Solution**: ✅ Fixed in `newsletterController.js` - now uses environment-based URLs
-
-### MongoDB Deprecation Warnings (FIXED)
-**Problem**: `useNewUrlParser` and `useUnifiedTopology` warnings
-**Solution**: ✅ Removed deprecated options from mongoose connection
-
-### Potential Issues to Monitor
-- **Rate Limiting**: May need adjustment based on traffic
-- **Session Storage**: Consider Redis for horizontal scaling
-- **Image Uploads**: Implement file size limits
-- **Cache Strategy**: Monitor hit rates and adjust TTL
-
-## 🧪 Testing
-
-### Client Testing
-```bash
-cd client
-npm test                    # Run unit tests
-npm test -- --coverage     # Run with coverage
-npm run test:e2e           # End-to-end tests
-```
-
-### Server Testing
-```bash
-cd server
-npm test                   # Run API tests
-npm run test:integration   # Integration tests
-```
-
-### Manual Testing Checklist
-- [ ] Newsletter subscription flow
-- [ ] Comment creation and moderation
-- [ ] Authentication (login/logout)
-- [ ] Article publishing workflow
-- [ ] Theme switching (light/dark)
-- [ ] Mobile responsiveness
-- [ ] RSS feed generation
-
-## 🚀 Deployment
-
-### Vercel Configuration
-
-#### vercel.json
-```json
-{
-  "version": 2,
-  "builds": [
-    {
-      "src": "server/server.js",
-      "use": "@vercel/node"
-    },
-    {
-      "src": "client/package.json",
-      "use": "@vercel/static-build",
-      "config": {
-        "distDir": "build"
-      }
-    }
-  ],
-  "routes": [
-    {
-      "src": "/api/(.*)",
-      "dest": "/server/server.js"
-    },
-    {
-      "src": "/(.*)",
-      "dest": "/client/$1"
-    }
-  ]
-}
-```
-
-### Environment Variables
-
-#### Production (.env)
-```bash
-# MongoDB
-MONGODB_URI=mongodb+srv://...
-
-# Session
-SESSION_SECRET=your-secret-key
-
-# Email
-EMAIL_SERVICE=gmail
-EMAIL_USER=your-email@gmail.com
-EMAIL_PASS=app-specific-password
-ADMIN_EMAIL=admin@spaghettibytes.blog
-
-# URLs
-FRONTEND_URL=https://spaghettibytes.blog
-API_URL=https://api.spaghettibytes.blog
-
-# Features
-NODE_ENV=production
-```
-
-### Deployment Steps
-1. Push to GitHub
-2. Connect repo to Vercel
-3. Configure environment variables
-4. Deploy
-
-## 🔨 Development
+### Prerequisites
+- Node.js 24
+- A MongoDB database (Atlas or local)
 
 ### Setup
 ```bash
-# Clone repository
-git clone https://github.com/yourusername/spaghetti-bytes.git
-
-# Install dependencies
+git clone https://github.com/fabiogrillo/spaghetti-bytes.git
 cd spaghetti-bytes
+
 npm install
 cd client && npm install
 cd ../server && npm install
-
-# Setup environment variables
-cp .env.example .env
-
-# Run development servers
-npm run dev  # Runs both client and server
 ```
 
-### Available Scripts
+Create `server/.env` (see [Environment Variables](#environment-variables)). **The server refuses to start without `MONGODB_URI` and `SESSION_SECRET`.** Use a separate development database: anything that loads `server/.env` talks to whatever database it points at.
 
-#### Root
-- `npm run dev` - Run full stack
-- `npm run build` - Build for production
+```bash
+npm run dev    # API on :5000 (nodemon) + client on :3000 (Vite, proxies /api)
+```
 
-#### Client
-- `npm start` - Development server
-- `npm run build` - Production build
-- `npm test` - Run tests
+### Scripts
 
-#### Server
-- `npm run dev` - Development with nodemon
-- `npm start` - Production server
+| Where | Command | What it does |
+|---|---|---|
+| root | `npm run dev` | Server and client together |
+| root | `npm run build` | Build the client into `client/build` |
+| root | `npm test` | Server tests, then client tests |
+| root | `npm run analyze` | Client bundle treemap |
+| client | `npm start` / `npm run build` / `npm run preview` | Vite dev server / build / serve build |
+| client | `npm test` | Vitest (watch mode) |
+| server | `npm run dev` / `npm start` | nodemon / plain node |
+| server | `npm test` | `node:test` suites (no database needed) |
+| server | `node scripts/clearSessions.js` | ⚠️ Deletes **all** sessions in the configured database |
 
-## 🤝 Contributing
+## 📡 API Reference
 
-1. Fork the repository
-2. Create feature branch (`git checkout -b feature/AmazingFeature`)
-3. Commit changes (`git commit -m 'Add AmazingFeature'`)
-4. Push to branch (`git push origin feature/AmazingFeature`)
-5. Open Pull Request
+Base URL: `/api` (same origin as the site). Admin routes need a logged-in session with role `admin`.
 
-### Coding Standards
-- Use ESLint configuration
-- Follow React best practices
-- Write meaningful commit messages
-- Add tests for new features
-- Update documentation
+### Auth
+| Method | Path | Access |
+|---|---|---|
+| POST | `/api/login` | Public, rate-limited (5 failed attempts / 15 min) |
+| POST | `/api/logout` | Session |
+| GET | `/api/auth/check` | Public |
+
+### Stories
+| Method | Path | Access |
+|---|---|---|
+| GET | `/api/stories?page=&limit=` | Public (cached 5 min) |
+| GET | `/api/stories/:id` | Public (cached 10 min) |
+| GET | `/api/stories/:id/preview` | Public, server-rendered HTML |
+| POST | `/api/stories/publish` | Admin |
+| PUT / DELETE | `/api/stories/:id` | Admin |
+| POST | `/api/stories/:id/crosspost` | Admin, body `{ "platforms": ["devto", "hashnode"] }` |
+
+### Goals
+| Method | Path | Access |
+|---|---|---|
+| GET | `/api/goals`, `/api/goals/:id` | Public |
+| POST | `/api/goals` | Admin |
+| PUT / DELETE | `/api/goals/:id` | Admin |
+
+### Newsletter
+| Method | Path | Access |
+|---|---|---|
+| POST | `/api/newsletter/subscribe` | Public, 3 / hour per IP |
+| GET | `/api/newsletter/confirm/:token` | Public |
+| GET | `/api/newsletter/unsubscribe/:token` | Public |
+| POST | `/api/newsletter/unsubscribe/request` | Public |
+| GET | `/api/newsletter/subscribers`, `/api/newsletter/stats` | Admin |
+| DELETE | `/api/newsletter/subscribers/:id` | Admin |
+
+### Analytics & cache
+| Method | Path | Access |
+|---|---|---|
+| GET | `/api/analytics/quick-stats`, `/dashboard`, `/trending` | Public |
+| GET | `/api/admin/cache/stats` | Admin |
+| POST | `/api/admin/cache/clear` | Admin |
+
+### Feeds & SEO (site root, not under `/api`)
+`/rss.xml`, `/atom.xml`, `/feed.json`, `/sitemap.xml`, `/robots.txt`
+
+## 🔒 Security
+
+- **Session-only authentication**: Passport local strategy, sessions in MongoDB, `httpOnly` + `secure` + `sameSite=strict` cookies in production. There are no API tokens.
+- **No fallback secrets**: missing `MONGODB_URI` or `SESSION_SECRET` aborts startup.
+- **NoSQL injection**: `$`-prefixed and dotted keys are stripped from request bodies and query strings (`server/middleware/mongoSanitize.js`).
+- **Rate limiting** on the whole API, login and newsletter signup.
+- **Helmet** security headers with a Content Security Policy, CORS allowlist.
+- **Escaping**: user-visible fields in server-rendered HTML are escaped.
+- **Passwords** hashed with bcrypt and never loaded into `req.user`.
+
+## 🧪 Testing & CI
+
+```bash
+cd server && npm test        # Loads server.js in production mode with a stubbed DB
+cd client && npx vitest run  # Component smoke tests
+```
+
+GitHub Actions (`.github/workflows/ci.yml`) runs server tests, client tests and the client build on every pull request and every push to `main`, including Dependabot PRs. Do not merge a PR with a red check.
+
+## ☁️ Deployment
+
+The project deploys on Vercel from `main`. `vercel.json` sends `/api/*`, the feeds, `/sitemap.xml` and `/robots.txt` to `server/server.js`, `/static/*` and root assets to the client build, and everything else to `client/index.html`.
+
+### Environment Variables
+
+| Variable | Required | Purpose |
+|---|---|---|
+| `MONGODB_URI` | ✅ | MongoDB connection string |
+| `SESSION_SECRET` | ✅ | Signs session cookies (`openssl rand -hex 32`) |
+| `EMAIL_USER`, `EMAIL_PASS` | for email | Gmail account and app password (newsletter) |
+| `EMAIL_SERVICE` | | Nodemailer service, default `gmail` |
+| `ADMIN_EMAIL` | | Receives new-subscriber notifications |
+| `FRONTEND_URL`, `SITE_URL` | | Public site URL for emails, feeds and canonical links |
+| `DEVTO_API_KEY` | | Cross-posting to Dev.to |
+| `HASHNODE_API_KEY`, `HASHNODE_PUBLICATION_ID` | | Cross-posting to Hashnode |
+| `RATE_LIMIT_WHITELIST` | | Comma-separated IPs exempt from the API limiter |
+| `VITE_SITE_URL`, `VITE_PAYPAL_USERNAME` | | Client build-time variables |
+
+On MongoDB Atlas, allow `0.0.0.0/0` in Network Access, since Vercel functions have no fixed IPs. Free-tier clusters pause after long inactivity: if the API suddenly fails with `querySrv ENOTFOUND`, resume the cluster in Atlas.
 
 ## 📄 License
 
@@ -587,7 +222,6 @@ MIT License - feel free to use this project for your own purposes.
 
 **Fabio Grillo**
 - Website: [spaghettibytes.blog](https://spaghettibytes.blog)
-- LinkedIn: [Your LinkedIn](https://linkedin.com/in/yourprofile)
 - GitHub: [@fabiogrillo](https://github.com/fabiogrillo)
 
 ## 🙏 Acknowledgments
@@ -601,4 +235,3 @@ MIT License - feel free to use this project for your own purposes.
 ---
 
 <p align="center">Made with ❤️ and lots of ☕ by Fabio Grillo</p>
-<p align="center">© 2024 Spaghetti Bytes. All rights reserved.</p>

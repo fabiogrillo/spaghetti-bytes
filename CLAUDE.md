@@ -182,7 +182,8 @@ The client was migrated from Create React App to Vite. Conventions that matter:
 - **Proxy Configuration:** In development, client proxies `/api` to `http://localhost:5000` (configured in `client/vite.config.mjs`). Note `src/Api.js` targets `http://localhost:5000/api` directly in dev, so it does not depend on the proxy.
 - **Session Storage:** MongoDB store (connect-mongo) for session persistence.
 - **RSS Feeds:** Served at the site root, not under `/api`: `/rss.xml`, `/atom.xml`, `/feed.json`, plus `/sitemap.xml` and `/robots.txt`. They are registered directly in `server.js` and each has its own explicit entry in `vercel.json` routes; without it the SPA catch-all would swallow them.
-- **Story preview:** `GET /api/stories/:id/preview` returns server-rendered HTML for scrapers and bots.
+- **Story preview:** `GET /api/stories/:id/preview` returns server-rendered HTML for scrapers and bots. Interpolate any text field through `escapeHtml` (exported by `storyController.js`); only `story.content` (editor HTML) goes in raw.
+- **Production logs:** `vercel logs -e production --since 30m` (CLI installed in `~/.local/bin`). An Atlas `querySrv ENOTFOUND` means the free cluster paused: resume it in Atlas.
 - **File Structure:** Never move files between client/server without updating imports and the Vite/Vercel configs.
 
 ## Common Patterns
