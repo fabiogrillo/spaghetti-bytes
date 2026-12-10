@@ -47,6 +47,10 @@
     transform: translate(2px, 2px);
   }
 
+  /* A brick on a tower that stopped growing: no colour, still there */
+  .sb-brick-stalled { --sb-block: theme('colors.base-300'); color: theme('colors.base-content'); }
+  [data-theme="dark"] .sb-brick-stalled { --sb-block: #5A5749; }
+
   /* Ink fill (a selected neutral control): inverts with the theme */
   .sb-fill-ink { --sb-block: var(--sb-ink); color: theme('colors.base-100'); }
 
