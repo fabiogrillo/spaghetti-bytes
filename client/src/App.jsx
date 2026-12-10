@@ -42,7 +42,7 @@ const ProtectedRoute = ({ children, isAuthenticated, checkingAuth }) => {
   if (checkingAuth) {
     return (
       <div className="flex items-center justify-center min-h-screen">
-        <LoadingSpinner size="lg" message="Checking authentication..." />
+        <LoadingSpinner message="Checking your session…" />
       </div>
     );
   }

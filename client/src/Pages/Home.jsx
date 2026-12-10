@@ -52,7 +52,7 @@ const Home = () => {
       })
       .catch(() => setStoriesStatus("error"));
 
-    fetch("/api/goals")
+    fetch("/api/goals?limit=100")
       .then((response) => (response.ok ? response.json() : null))
       .then((data) => data && setGoals(data.goals || []))
       .catch(() => {});

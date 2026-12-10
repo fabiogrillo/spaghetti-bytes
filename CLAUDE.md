@@ -61,11 +61,11 @@ Client (React + Vite) and server (Express) are separate npm packages under a com
 
 **Key Components:**
 - `ImprovedNavbar.jsx` - Main navigation with auth state and theme toggle
-- `TipTapEditor.jsx` - Rich text editor with syntax highlighting and image insertion (read-only mode adds no styles: the page owns typography)
+- `TipTapEditor.jsx` - Rich text editor with syntax highlighting and image insertion with alt text (select an image to edit its alt). Edit mode uses the article typography from `utils/article.js`; read-only mode adds no styles: the page owns typography
 - `PostBlock.jsx` - A post as a block (topic colour, spec line, reading position); used by Home, Blog and related posts
 - `NewsletterWidget.jsx` - Newsletter signup; `SupportNote.jsx` - PayPal support link (hidden unless `VITE_PAYPAL_USERNAME` is set)
 - `CookieBanner.jsx` / `CookieSettings.jsx` - Consent; Google Analytics loads only after consent (`utils/consent.js`)
-- `StatsDisplay.jsx` - Story/goal counters from `/api/analytics/quick-stats` (admin Manager page)
+- `StatsDisplay.jsx` - Post, goal and newsletter-subscriber counters for the admin dashboard (`/api/analytics/quick-stats`, `/api/newsletter/stats`)
 - `utils/topics.js` maps free-text tags to three topic families; `utils/format.js` holds the one date format and post numbering
 
 **API calls:** most pages call `fetch('/api/...')` directly; `src/Api.js` is an axios instance (dynamic baseURL, credentials included, 401 interceptor) used by a few components.
@@ -141,7 +141,7 @@ The visual system is documented in `DESIGN.md` (tokens, rules, components). In s
 - Colour vars `--sb-ink`, `--sb-muted`, `--sb-link`, `--sb-outline`, `--sb-extrude` switch per theme; use them instead of `text-base-content/70`-style opacity.
 - Fonts are self-hosted via Fontsource: Archivo (display), Atkinson Hyperlegible Next (body), JetBrains Mono (code).
 - Reading text is capped at `max-w-measure` (38rem). Numbers use tabular figures (`.tnum`). Red is for actions only.
-- Legacy `shadow-soft*` / `rounded-soft` / `.gradient-text` survive only in admin pages (editor, tables, Manager, Login).
+- Admin pages use the same blocks plus the form parts `.sb-input`, `.sb-label`, `.sb-hint`, `.sb-error-text` and `.sb-btn` (button geometry; add `sb-block sb-press` and a fill). Modals go through `Components/Dialog.jsx` (native `<dialog>`); destructive actions confirm with `useConfirm()` from `ConfirmDialog.jsx`; feedback goes through `useToast()`.
 
 ## Performance
 

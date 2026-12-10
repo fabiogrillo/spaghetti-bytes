@@ -49,7 +49,6 @@ module.exports = {
       borderRadius: {
         // Blocks have the logo's slightly softened corners
         'block': '0.375rem',
-        'soft': '0.5rem',
       },
       borderWidth: {
         // The outline weight of every block

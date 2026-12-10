@@ -1,254 +1,147 @@
-// Simplified ImageUploadModal.js - Only filesystem upload with base64 encoding
-import React, { useState, useRef } from 'react';
-import { FaTimes, FaUpload, FaCheck } from 'react-icons/fa';
-import toast from 'react-hot-toast';
+import { useRef, useState } from 'react';
+import { BiImageAdd } from 'react-icons/bi';
+import Dialog from './Dialog';
+
+// Pick an image, shrink it in the browser (max 1200px), describe it, insert
+// it as base64. Calls onImageSelect({ src, alt }).
+
+const VALID_TYPES = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp'];
+const MAX_BYTES = 10 * 1024 * 1024;
+
+const readAsDataUrl = (blob) =>
+  new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = reject;
+    reader.readAsDataURL(blob);
+  });
+
+const compressImage = async (file, maxSide = 1200, quality = 0.85) => {
+  // GIFs would lose their animation on a canvas; keep them as they are
+  if (file.type === 'image/gif') return file;
+  const img = new Image();
+  img.src = await readAsDataUrl(file);
+  await img.decode();
+  const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(img.width * scale);
+  canvas.height = Math.round(img.height * scale);
+  canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+  return new Promise((resolve, reject) =>
+    canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('Canvas export failed'))), file.type, quality)
+  );
+};
 
 const ImageUploadModal = ({ isOpen, onClose, onImageSelect }) => {
-    const [isLoading, setIsLoading] = useState(false);
-    const [previewUrl, setPreviewUrl] = useState(null);
-    const fileInputRef = useRef(null);
+  const [busy, setBusy] = useState(false);
+  const [previewUrl, setPreviewUrl] = useState(null);
+  const [alt, setAlt] = useState('');
+  const [decorative, setDecorative] = useState(false);
+  const [error, setError] = useState('');
+  const [dragging, setDragging] = useState(false);
+  const fileInputRef = useRef(null);
 
-    // Compress image to reduce size
-    const compressImage = async (file, maxWidth = 1200, maxHeight = 1200, quality = 0.85) => {
-        return new Promise((resolve, reject) => {
-            const reader = new FileReader();
-            reader.readAsDataURL(file);
-            reader.onload = (event) => {
-                const img = new Image();
-                img.src = event.target.result;
-                img.onload = () => {
-                    const canvas = document.createElement('canvas');
-                    let width = img.width;
-                    let height = img.height;
+  const reset = () => {
+    setPreviewUrl(null);
+    setAlt('');
+    setDecorative(false);
+    setError('');
+    setBusy(false);
+    if (fileInputRef.current) fileInputRef.current.value = '';
+  };
 
-                    // Calculate new dimensions
-                    if (width > height) {
-                        if (width > maxWidth) {
-                            height *= maxWidth / width;
-                            width = maxWidth;
-                        }
-                    } else {
-                        if (height > maxHeight) {
-                            width *= maxHeight / height;
-                            height = maxHeight;
-                        }
-                    }
+  const handleClose = () => {
+    reset();
+    onClose();
+  };
 
-                    canvas.width = width;
-                    canvas.height = height;
+  const takeFile = async (file) => {
+    if (!file) return;
+    setError('');
+    if (!VALID_TYPES.includes(file.type)) {
+      setError('That file isn’t a JPG, PNG, GIF or WebP image.');
+      return;
+    }
+    if (file.size > MAX_BYTES) {
+      setError('That image is over 10 MB. Export a smaller one.');
+      return;
+    }
+    setBusy(true);
+    try {
+      setPreviewUrl(await readAsDataUrl(await compressImage(file)));
+    } catch (err) {
+      console.error('Image processing error:', err);
+      setError('The image couldn’t be read. Try another file.');
+    } finally {
+      setBusy(false);
+    }
+  };
 
-                    const ctx = canvas.getContext('2d');
-                    ctx.drawImage(img, 0, 0, width, height);
+  const handleInsert = (event) => {
+    event.preventDefault();
+    if (!decorative && !alt.trim()) {
+      setError('Describe the image, or mark it as decorative.');
+      return;
+    }
+    onImageSelect({ src: previewUrl, alt: decorative ? '' : alt.trim() });
+    handleClose();
+  };
 
-                    // Convert to blob
-                    canvas.toBlob(
-                        (blob) => {
-                            if (blob) {
-                                resolve(blob);
-                            } else {
-                                reject(new Error('Canvas to Blob conversion failed'));
-                            }
-                        },
-                        file.type,
-                        quality
-                    );
-                };
-                img.onerror = reject;
-            };
-            reader.onerror = reject;
-        });
-    };
-
-    // Convert blob to base64
-    const blobToBase64 = (blob) => {
-        return new Promise((resolve, reject) => {
-            const reader = new FileReader();
-            reader.readAsDataURL(blob);
-            reader.onload = () => resolve(reader.result);
-            reader.onerror = reject;
-        });
-    };
-
-    // Handle file upload with validation and compression
-    const handleFileUpload = async (e) => {
-        const file = e.target.files[0];
-        if (!file) return;
-
-        // Validate file type
-        const validTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp'];
-        if (!validTypes.includes(file.type)) {
-            toast.error('Please upload a valid image file (JPG, PNG, GIF, WebP)');
-            return;
-        }
-
-        // Validate file size (10MB max)
-        const maxSize = 10 * 1024 * 1024; // 10MB in bytes
-        if (file.size > maxSize) {
-            toast.error('Image size must be less than 10MB');
-            return;
-        }
-
-        setIsLoading(true);
-
-        try {
-            // Compress the image
-            const compressedBlob = await compressImage(file);
-
-            // Convert to base64
-            const base64Image = await blobToBase64(compressedBlob);
-
-            // Set the preview URL directly with base64 data
-            setPreviewUrl(base64Image);
-            toast.success('Image processed successfully!');
-
-        } catch (error) {
-            console.error('Image processing error:', error);
-            toast.error('Failed to process image. Please try again.');
-
-            // Reset file input
-            if (fileInputRef.current) {
-                fileInputRef.current.value = '';
-            }
-        } finally {
-            setIsLoading(false);
-        }
-    };
-
-    // Handle image confirmation
-    const handleConfirm = () => {
-        if (previewUrl) {
-            onImageSelect(previewUrl);
-            handleClose();
-        }
-    };
-
-    // Handle modal close
-    const handleClose = () => {
-        setPreviewUrl(null);
-        setIsLoading(false);
-        if (fileInputRef.current) {
-            fileInputRef.current.value = '';
-        }
-        onClose();
-    };
-
-    if (!isOpen) return null;
-
-    return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-            {/* Backdrop */}
-            <div
-                className="absolute inset-0 bg-black bg-opacity-50"
-                onClick={handleClose}
-            />
-
-            {/* Modal */}
-            <div className="relative bg-white dark:bg-gray-800 rounded-soft 
-                          border border-base-300 shadow-soft-lg-xl 
-                          w-full max-w-lg">
-
-                {/* Header */}
-                <div className="flex items-center justify-between p-4
-                              border-b border-base-300 bg-base-200
-                              rounded-t-soft">
-                    <h3 className="text-xl font-bold text-base-content">
-                        Upload Image
-                    </h3>
-                    <button
-                        onClick={handleClose}
-                        className="btn btn-circle btn-sm bg-white 
-                                 hover:bg-error hover:text-white 
-                                 transition-colors"
-                    >
-                        <FaTimes />
-                    </button>
-                </div>
-
-                {/* Content */}
-                <div className="p-6">
-                    {isLoading ? (
-                        // Loading state
-                        <div className="flex flex-col items-center justify-center py-12">
-                            <div className="loading loading-spinner loading-lg text-error"></div>
-                            <p className="mt-4 text-gray-600 dark:text-gray-400">
-                                Processing image...
-                            </p>
-                        </div>
-                    ) : previewUrl ? (
-                        // Preview state
-                        <div className="space-y-4">
-                            <div className="relative">
-                                <img
-                                    src={previewUrl}
-                                    alt="Preview"
-                                    className="w-full h-64 object-cover rounded-soft 
-                                             border border-base-300 shadow-soft-lg"
-                                />
-                            </div>
-                            <div className="flex gap-2">
-                                <button
-                                    onClick={() => setPreviewUrl(null)}
-                                    className="btn btn-outline flex-1 
-                                             border border-base-300 shadow-soft 
-                                             hover:shadow-soft-lg"
-                                >
-                                    Choose Different
-                                </button>
-                                <button
-                                    onClick={handleConfirm}
-                                    className="btn bg-error text-white flex-1 
-                                             border border-base-300 shadow-soft 
-                                             hover:shadow-soft-lg"
-                                >
-                                    <FaCheck className="mr-2" />
-                                    Use This Image
-                                </button>
-                            </div>
-                        </div>
-                    ) : (
-                        // Upload state
-                        <div className="space-y-4">
-                            <div
-                                onClick={() => fileInputRef.current?.click()}
-                                className="border-3 border-dashed border-gray-400 
-                                         dark:border-gray-600 rounded-soft p-12 
-                                         text-center cursor-pointer transition-all
-                                         hover:border-error hover:bg-gray-50 
-                                         dark:hover:bg-gray-700"
-                            >
-                                <FaUpload className="text-5xl text-gray-400 mx-auto mb-4" />
-                                <p className="text-lg font-medium text-gray-700 dark:text-gray-300">
-                                    Click to upload an image
-                                </p>
-                                <p className="text-sm text-gray-500 dark:text-gray-400 mt-2">
-                                    or drag and drop
-                                </p>
-                                <p className="text-xs text-gray-400 dark:text-gray-500 mt-4">
-                                    JPG, PNG, GIF, WebP up to 10MB
-                                </p>
-                            </div>
-
-                            <input
-                                ref={fileInputRef}
-                                type="file"
-                                accept="image/jpeg,image/jpg,image/png,image/gif,image/webp"
-                                onChange={handleFileUpload}
-                                className="hidden"
-                            />
-
-                            {/* Tip */}
-                            <div className="bg-warning bg-opacity-20 rounded-soft p-3">
-                                <p className="text-sm text-gray-600 dark:text-gray-400">
-                                    💡 <span className="font-medium">Tip:</span> For best results,
-                                    use images with 16:9 or 4:3 aspect ratio
-                                </p>
-                            </div>
-                        </div>
-                    )}
-                </div>
-            </div>
+  return (
+    <Dialog open={isOpen} onClose={handleClose} title="Insert an image">
+      {!previewUrl ? (
+        <div>
+          <label
+            htmlFor="image-file"
+            onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
+            onDragLeave={() => setDragging(false)}
+            onDrop={(e) => { e.preventDefault(); setDragging(false); takeFile(e.dataTransfer.files[0]); }}
+            className="flex flex-col items-center justify-center gap-2 p-10 text-center cursor-pointer rounded-block border-2 border-dashed"
+            style={{ borderColor: dragging ? 'var(--sb-link)' : 'var(--sb-outline)' }}
+          >
+            <BiImageAdd aria-hidden="true" size={36} />
+            <span className="font-bold">{busy ? 'Shrinking the image…' : 'Choose an image or drop it here'}</span>
+            <span className="text-sm" style={{ color: 'var(--sb-muted)' }}>JPG, PNG, GIF or WebP, up to 10 MB. Resized to 1200 px.</span>
+          </label>
+          <input
+            id="image-file"
+            ref={fileInputRef}
+            type="file"
+            accept={VALID_TYPES.join(',')}
+            onChange={(e) => takeFile(e.target.files[0])}
+            className="sr-only"
+          />
+          {error && <p role="alert" className="sb-error-text">{error}</p>}
         </div>
-    );
+      ) : (
+        <form onSubmit={handleInsert} className="space-y-4">
+          <img src={previewUrl} alt="" className="w-full max-h-64 object-contain rounded-block border-2" style={{ borderColor: 'var(--sb-outline)' }} />
+          <div>
+            <label htmlFor="image-alt" className="sb-label">Alt text</label>
+            <textarea
+              id="image-alt"
+              rows={2}
+              className="sb-input"
+              value={alt}
+              disabled={decorative}
+              aria-describedby="image-alt-hint"
+              onChange={(e) => { setAlt(e.target.value); setError(''); }}
+            />
+            <p id="image-alt-hint" className="sb-hint">What a reader who can’t see it needs to know: what it shows and why it’s there.</p>
+          </div>
+          <label className="flex items-center gap-2 text-sm font-bold cursor-pointer w-fit">
+            <input type="checkbox" className="w-4 h-4 accent-current" checked={decorative} onChange={(e) => { setDecorative(e.target.checked); setError(''); }} />
+            Decorative only (screen readers skip it)
+          </label>
+          {error && <p role="alert" className="sb-error-text">{error}</p>}
+          <div className="flex flex-wrap justify-end gap-3 pt-2">
+            <button type="button" onClick={reset} className="sb-block sb-press sb-btn">Choose another</button>
+            <button type="submit" className="sb-block sb-press sb-fill-ink sb-btn">Insert image</button>
+          </div>
+        </form>
+      )}
+    </Dialog>
+  );
 };
 
 export default ImageUploadModal;

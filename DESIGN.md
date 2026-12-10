@@ -223,6 +223,8 @@ Depth is physical, not atmospheric: a hard, unblurred offset shadow in the extru
 - **Reading progress**: a 3px ink line at the top of the viewport, `scaleX` only. Position is saved per post (`hooks/useReadingPosition.js`) and offered back as "Pick up where you left off".
 - **Code block**: dark surface in both themes, outlined and extruded, copy button visible on focus.
 - **States**: every data view has a loading skeleton (`aria-busy`), a retryable error with a red "Try again", and an empty state that says what to do next.
+- **Admin (Operate mode)**: same blocks, quieter. Forms use `.sb-input` (2px ink outline, no extrusion: fields are slots, not pieces) with a visible `.sb-label`, a `.sb-hint` and a `.sb-error-text` in link red tied by `aria-describedby`. One red `sb-action` per screen (Publish, Create, Delete in a confirm); "Next" steps are ink. Lists are a bordered table on desktop and stacked blocks on mobile, actions last. Destructive actions confirm in a native `<dialog>`; outcomes report in a toast (errors stay until dismissed). The editor writes in the article typography, so drafting looks like reading.
+- **Loading**: three small topic blocks filling in turn (static under reduced motion), with a plain sentence beside them.
 
 ## Do's and Don'ts
 

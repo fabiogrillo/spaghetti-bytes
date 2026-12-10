@@ -1,20 +1,17 @@
-// client/src/Components/LoadingSpinner.js
-import React from 'react';
-import { motion } from 'framer-motion';
-
-const LoadingSpinner = ({ size = 'lg', message = 'Loading...' }) => {
-    return (
-        <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            className="flex flex-col items-center justify-center p-8"
-        >
-            <span className={`loading loading-infinity loading-${size} text-error`}></span>
-            {message && (
-                <p className="mt-4 text-lg text-gray-600 dark:text-gray-400">{message}</p>
-            )}
-        </motion.div>
-    );
-};
+// Waiting indicator: three blocks filling in turn (still under reduced motion).
+const LoadingSpinner = ({ message = 'Loading…' }) => (
+  <div role="status" className="flex flex-col items-center justify-center p-8 gap-4">
+    <span aria-hidden="true" className="flex gap-1.5">
+      {['sb-topic-yellow', 'sb-topic-blue', 'sb-topic-green'].map((fill, i) => (
+        <span
+          key={fill}
+          className={`${fill} sb-loading-block w-4 h-4 rounded-[3px] border-2`}
+          style={{ borderColor: 'var(--sb-outline)', animationDelay: `${i * 160}ms` }}
+        />
+      ))}
+    </span>
+    {message && <p className="font-bold" style={{ color: 'var(--sb-muted)' }}>{message}</p>}
+  </div>
+);
 
 export default LoadingSpinner;

@@ -52,8 +52,9 @@ export const doLogin = async (email, password) => {
     if (response.ok) {
       return await response.json();
     } else {
-      const errorData = await response.json();
-      throw new Error(errorData.message);
+      const errorData = await response.json().catch(() => ({}));
+      // The rate limiter answers with { error }, the login route with { message }
+      throw new Error(errorData.message || errorData.error || `HTTP ${response.status}`);
     }
   } catch (error) {
     throw error;

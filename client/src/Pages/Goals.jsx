@@ -113,7 +113,7 @@ const Goals = () => {
   useEffect(() => {
     let cancelled = false;
     setStatus("loading");
-    fetch("/api/goals")
+    fetch("/api/goals?limit=100")
       .then((response) => {
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         return response.json();
