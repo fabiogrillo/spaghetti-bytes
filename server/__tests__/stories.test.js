@@ -26,7 +26,7 @@ test('story routes', async (t) => {
     await t.test('preview escapes title, summary and tags', async () => {
         Story.findById = () => ({
             lean: async () => ({
-                _id: 'abc',
+                _id: 'abcabcabcabcabcabcabcabc',
                 title: '</title><script>alert(1)</script>',
                 summary: '" onmouseover="alert(2)',
                 tags: ['<img src=x onerror=alert(3)>'],
@@ -35,7 +35,8 @@ test('story routes', async (t) => {
             }),
         });
 
-        const res = await fetch(`${base}/abc/preview`);
+        // Ids must look like Mongo ObjectIds; anything else is a 404
+        const res = await fetch(`${base}/abcabcabcabcabcabcabcabc/preview`);
         const html = await res.text();
 
         assert.equal(res.status, 200);

@@ -284,6 +284,11 @@ cacheAdminRoutes(app);
 // Sitemap and robots.txt (no /api prefix)
 app.use("/", sitemapRoutes);
 
+// Post pages for crawlers. vercel.json sends /visualizer/:id here only when
+// the user agent is a known crawler or link-preview bot; people get the
+// React app at the same address. Same content, rendered on the server.
+app.get("/visualizer/:id", apiLimiter, require("./controllers/storyController").getStoryPreview);
+
 // ====================================
 // ERROR HANDLING
 // ====================================
