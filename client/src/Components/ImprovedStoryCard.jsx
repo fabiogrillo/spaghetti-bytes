@@ -11,16 +11,8 @@ const ImprovedStoryCard = ({ story, index }) => {
   // Calculate if the story is new (written in the last two weeks)
   const isNew = new Date() - new Date(story.createdAt) < 14 * 24 * 60 * 60 * 1000;
 
-  // Calculate reading time based on word count (average 200 words/min)
-  const calculateReadingTime = () => {
-    if (!story.content) return 1;
-    const text = JSON.stringify(story.content);
-    const wordCount = text.split(/\s+/).length;
-    const minutes = Math.ceil(wordCount / 200);
-    return minutes;
-  };
-
-  const readingTime = calculateReadingTime();
+  // Computed by the API (words / 200, at least 1): the list no longer ships content
+  const readingTime = story.readingTime || 1;
 
   // Cartoon color palette rotation
   const colorSchemes = [

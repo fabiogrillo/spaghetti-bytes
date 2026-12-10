@@ -45,11 +45,39 @@ const getStories = async (req, res) => {
     const page = parseInt(req.query.page) || 1;
     const limit = Math.min(parseInt(req.query.limit) || 20, 100); // max 100 per page
 
-    const stories = await Story.find()
-      .sort({ createdAt: -1 })
-      .limit(limit)
-      .skip((page - 1) * limit)
-      .lean();
+    // The list never ships `content`: it holds the full post HTML with base64
+    // images, which made this response weigh several MB for a handful of cards.
+    // Reading time is computed in MongoDB with the same rule the article page
+    // uses (words / 200, at least 1 minute).
+    const stories = await Story.aggregate([
+      { $sort: { createdAt: -1 } },
+      { $skip: (page - 1) * limit },
+      { $limit: limit },
+      {
+        $project: {
+          title: 1,
+          summary: 1,
+          tags: 1,
+          createdAt: 1,
+          likes: 1,
+          sharedOnDevTo: 1,
+          sharedOnHashnode: 1,
+          readingTime: {
+            $max: [1, {
+              $ceil: {
+                $divide: [{
+                  $cond: [
+                    { $eq: [{ $type: '$content' }, 'string'] },
+                    { $size: { $split: ['$content', ' '] } },
+                    0
+                  ]
+                }, 200]
+              }
+            }]
+          }
+        }
+      }
+    ]);
 
     const total = await Story.countDocuments();
 

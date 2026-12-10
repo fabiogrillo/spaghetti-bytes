@@ -55,4 +55,25 @@ test('story routes', async (t) => {
         });
         assert.equal(res.status, 404);
     });
+
+    await t.test('list omits content and returns reading time', async () => {
+        let pipeline;
+        Story.aggregate = async (p) => {
+            pipeline = p;
+            return [{ _id: 'abc', title: 'T', summary: 'S', tags: ['x'], readingTime: 3 }];
+        };
+        Story.countDocuments = async () => 1;
+
+        const res = await fetch(`${base}?page=2&limit=5`);
+        const body = await res.json();
+
+        assert.equal(res.status, 200);
+        const project = pipeline.find((stage) => stage.$project).$project;
+        assert.equal(project.content, undefined);
+        assert.ok(project.readingTime);
+        assert.deepEqual(pipeline.find((stage) => stage.$skip), { $skip: 5 });
+        assert.deepEqual(pipeline.find((stage) => stage.$limit), { $limit: 5 });
+        assert.equal(body.stories[0].readingTime, 3);
+        assert.deepEqual(body.pagination, { page: 2, limit: 5, total: 1, pages: 1 });
+    });
 });

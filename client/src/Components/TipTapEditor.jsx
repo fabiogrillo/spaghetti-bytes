@@ -375,12 +375,12 @@ const TipTapEditor = ({ value, onChange, readOnly = false }) => {
             [&_.ProseMirror_blockquote]:border-primary
             [&_.ProseMirror_blockquote]:pl-4
             [&_.ProseMirror_blockquote]:italic
-            [&_.ProseMirror_code]:bg-base-200
-            [&_.ProseMirror_code]:dark:bg-base-300
-            [&_.ProseMirror_code]:px-1
-            [&_.ProseMirror_code]:rounded
-            [&_.ProseMirror_pre]:bg-base-300
-            [&_.ProseMirror_pre]:dark:bg-base-100
+            [&_.ProseMirror_:not(pre)>code]:bg-base-200
+            [&_.ProseMirror_:not(pre)>code]:dark:bg-base-300
+            [&_.ProseMirror_:not(pre)>code]:px-1
+            [&_.ProseMirror_:not(pre)>code]:rounded
+            [&_.ProseMirror_pre]:bg-[#1e1e2e]
+            [&_.ProseMirror_pre]:text-[#cdd6f4]
             [&_.ProseMirror_pre]:p-4
             [&_.ProseMirror_pre]:rounded-soft
             [&_.ProseMirror_pre]:shadow-soft-lg
