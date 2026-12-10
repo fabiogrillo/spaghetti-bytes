@@ -379,11 +379,7 @@ const TipTapEditor = ({ value, onChange, readOnly = false }) => {
             [&_.ProseMirror_:not(pre)>code]:dark:bg-base-300
             [&_.ProseMirror_:not(pre)>code]:px-1
             [&_.ProseMirror_:not(pre)>code]:rounded
-            [&_.ProseMirror_pre]:bg-[#1e1e2e]
-            [&_.ProseMirror_pre]:text-[#cdd6f4]
             [&_.ProseMirror_pre]:p-4
-            [&_.ProseMirror_pre]:rounded-soft
-            [&_.ProseMirror_pre]:shadow-soft-lg
           `}
         />
       </div>

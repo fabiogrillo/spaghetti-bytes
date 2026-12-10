@@ -1,6 +1,6 @@
 {
   "name": "Spaghetti Bytes",
-  "short_name": "SpaghettiByte",
+  "short_name": "SpaghettiBytes",
   "icons": [
     {
       "src": "/android-chrome-192x192.png",
@@ -13,7 +13,7 @@
       "type": "image/png"
     }
   ],
-  "theme_color": "#FF6B9D",
-  "background_color": "#FFF8DC",
+  "theme_color": "#DFD9CB",
+  "background_color": "#DFD9CB",
   "display": "standalone"
 }

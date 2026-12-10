@@ -1,5 +1,9 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
+// Self-hosted fonts (no request to Google before cookie consent)
+import "@fontsource-variable/archivo/wdth.css";
+import "@fontsource-variable/atkinson-hyperlegible-next";
+import "@fontsource-variable/jetbrains-mono";
 import "./index.css";
 import App from "./App";
 import { Analytics } from "@vercel/analytics/react";

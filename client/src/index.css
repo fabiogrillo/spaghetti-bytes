@@ -1,8 +1,67 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:wght@700&display=swap');
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* ===================================
+   BLOCK PRIMITIVES
+   The world's two moves: a block sits on the baseplate with an ink outline
+   and a hard extrusion; pressing it pushes it into the plate. --sb-block sets
+   the fill (a topic colour, or the page surface by default).
+   =================================== */
+
+@layer components {
+  .sb-block {
+    background-color: var(--sb-block, theme('colors.base-100'));
+    border: 2px solid var(--sb-outline);
+    border-radius: theme('borderRadius.block');
+    box-shadow: 4px 4px 0 0 var(--sb-extrude);
+  }
+
+  .sb-block-sm {
+    border-width: 2px;
+    box-shadow: 2px 2px 0 0 var(--sb-extrude);
+  }
+
+  /* Interactive block: lifts a little on hover, sinks into the plate on press */
+  .sb-press {
+    transition:
+      transform 160ms cubic-bezier(0.16, 1, 0.3, 1),
+      box-shadow 160ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .sb-press:hover {
+    transform: translate(-1px, -1px);
+    box-shadow: 5px 5px 0 0 var(--sb-extrude);
+  }
+
+  .sb-press:active {
+    transform: translate(4px, 4px);
+    box-shadow: 0 0 0 0 var(--sb-extrude);
+  }
+
+  .sb-block-sm.sb-press:hover {
+    box-shadow: 3px 3px 0 0 var(--sb-extrude);
+  }
+
+  .sb-block-sm.sb-press:active {
+    transform: translate(2px, 2px);
+  }
+
+  /* Topic fills: text on them is always ink (blue fails AA with white) */
+  .sb-topic-yellow { --sb-block: #EAB73A; color: #1E1E16; }
+  .sb-topic-blue   { --sb-block: #3E94AD; color: #1E1E16; }
+  .sb-topic-green  { --sb-block: #64A552; color: #1E1E16; }
+
+  /* Inline text link inside running copy */
+  .sb-link {
+    color: var(--sb-link);
+    text-decoration: underline;
+  }
+
+  .sb-link:hover {
+    color: var(--sb-link-hover);
+  }
+}
 
 /* ===================================
    GLOBAL STYLES
@@ -25,54 +84,107 @@ body,
   flex-direction: column;
 }
 
-/* Responsive Typography Base */
+/* One root size everywhere. It used to drop to 14px on phones, which put
+   article text at 14px exactly where reading is hardest. */
 html {
   font-size: 16px;
   scroll-behavior: smooth;
 }
 
-@media (max-width: 640px) {
-  html {
-    font-size: 14px;
-  }
+/* ===================================
+   WORLD TOKENS
+   Building-block set: putty baseplate, ink outlines, hard extrusion.
+   Values mirror tailwind.config.js; these are the ones CSS needs directly.
+   =================================== */
+
+:root,
+[data-theme="light"] {
+  --sb-ink: #1E1E16;
+  --sb-outline: #1E1E16;
+  --sb-extrude: #1E1E16;
+  --sb-muted: #4A4840;          /* 6.5:1 on putty */
+  --sb-link: #A82B28;           /* action red as text: 4.9:1 on putty */
+  --sb-link-hover: #1E1E16;
+  --sb-focus: #1E1E16;
+  --sb-selection: #EAB73A;
 }
 
-@media (min-width: 1280px) {
-  html {
-    font-size: 18px;
-  }
+[data-theme="dark"] {
+  --sb-ink: #E9E4D6;
+  --sb-outline: #0A0A07;
+  /* On charcoal an ink extrusion disappears; a near-black one still reads */
+  --sb-extrude: #050504;
+  --sb-muted: #B5AE9C;          /* 7.8:1 on charcoal */
+  --sb-link: #F08A85;           /* 7.1:1 on charcoal */
+  --sb-link-hover: #E9E4D6;
+  --sb-focus: #EAB73A;
+  --sb-selection: #EAB73A;
 }
 
-/* Base font - colors handled by DaisyUI themes */
 body {
-  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  @apply font-sans antialiased;
   font-weight: 400;
+  caret-color: #C94143;
+  font-variant-numeric: proportional-nums;
+}
+
+h1, h2, h3, h4 {
+  @apply font-display;
+  font-stretch: 112%;
+  text-wrap: balance;
+}
+
+::selection {
+  background: var(--sb-selection);
+  color: #1E1E16;
+}
+
+/* Keyboard focus: a thick ink ring offset from the block, never the browser blue */
+:focus-visible {
+  outline: 3px solid var(--sb-focus);
+  outline-offset: 3px;
+}
+
+a {
+  text-underline-offset: 0.18em;
+  text-decoration-thickness: 0.08em;
+}
+
+/* Dates, reading times, counters, goal progress: digits line up */
+time,
+.tnum {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 /* ===================================
    TYPOGRAPHY
    =================================== */
 
-/* Logo font and display headings */
-.logo-font,
-.font-display {
-  font-family: 'Playfair Display', serif;
+.logo-font {
+  @apply font-display;
+  font-stretch: 125%;
+  font-weight: 800;
 }
 
-/* Gradient text for branding - Spaghetti Bytes theme */
-.gradient-text {
-  background-image: linear-gradient(135deg, #E85D04 0%, #6D28D9 50%, #0891B2 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-  @apply font-bold;
-}
-
+/* Gradient text is retired: these classes are still referenced by pages that
+   have not been redesigned yet, so they degrade to solid, heavier text.
+   Delete them once no page uses them. */
+.gradient-text,
+.gradient-text-fixed,
 .text-emphasis {
-  background: linear-gradient(135deg, theme('colors.primary') 0%, theme('colors.secondary') 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
+  color: inherit;
+  font-weight: 800;
 }
 
 /* ===================================
@@ -123,11 +235,41 @@ body {
    DARK THEME OVERRIDES
    =================================== */
 
-/* Prose styles for dark theme */
-[data-theme="dark"] {
-  --tw-prose-body: #e2e8f0;
-  --tw-prose-headings: #f1f5f9;
-  --tw-prose-links: #60a5fa;
+/* Article prose colours, per theme */
+/* The typography plugin sets these variables on .prose itself, so they are
+   overridden at .prose level with a more specific selector. */
+html .prose {
+  --tw-prose-body: #1E1E16;
+  --tw-prose-headings: #1E1E16;
+  --tw-prose-lead: #4A4840;
+  --tw-prose-links: #A82B28;
+  --tw-prose-bold: #1E1E16;
+  --tw-prose-counters: #4A4840;
+  --tw-prose-bullets: #1E1E16;
+  --tw-prose-hr: #1E1E16;
+  --tw-prose-quotes: #1E1E16;
+  --tw-prose-quote-borders: #1E1E16;
+  --tw-prose-captions: #4A4840;
+  --tw-prose-code: #1E1E16;
+  --tw-prose-th-borders: #1E1E16;
+  --tw-prose-td-borders: #C4BCAA;
+}
+
+[data-theme="dark"] .prose {
+  --tw-prose-body: #E9E4D6;
+  --tw-prose-headings: #E9E4D6;
+  --tw-prose-lead: #B5AE9C;
+  --tw-prose-links: #F08A85;
+  --tw-prose-bold: #E9E4D6;
+  --tw-prose-counters: #B5AE9C;
+  --tw-prose-bullets: #E9E4D6;
+  --tw-prose-hr: #4A4840;
+  --tw-prose-quotes: #E9E4D6;
+  --tw-prose-quote-borders: #E9E4D6;
+  --tw-prose-captions: #B5AE9C;
+  --tw-prose-code: #E9E4D6;
+  --tw-prose-th-borders: #E9E4D6;
+  --tw-prose-td-borders: #302E25;
 }
 
 /* TipTap Editor Styles */
@@ -156,16 +298,26 @@ body {
 
 /* ===================================
    CODE BLOCKS
-   One dark surface in both themes. In light mode the prose styles used to put
-   a cream background behind light code text, which made code unreadable.
-   Token colours are a Catppuccin Mocha-style palette tuned for AA contrast
-   on #1e1e2e.
+   An ink block in both themes: one dark surface, so code is always readable
+   (light mode used to put light code text on cream). Outline and extrusion
+   match every other block. Token colours come from the logo palette, lifted
+   for contrast on ink (all >= 6:1).
    =================================== */
 
 .ProseMirror pre,
 .prose pre {
-  background-color: #1e1e2e;
-  color: #cdd6f4;
+  background-color: #1E1E16;
+  color: #E9E4D6;
+  border: 2px solid var(--sb-outline);
+  border-radius: 0.375rem;
+  box-shadow: 4px 4px 0 0 var(--sb-extrude);
+}
+
+[data-theme="dark"] .ProseMirror pre,
+[data-theme="dark"] .prose pre {
+  background-color: #0F0F0B;
+  border-color: #3A382D;
+  box-shadow: 4px 4px 0 0 #000000;
 }
 
 .ProseMirror pre code,
@@ -178,37 +330,37 @@ body {
 }
 
 .hljs-comment,
-.hljs-quote { color: #9399b2; font-style: italic; }
+.hljs-quote { color: #A39D8C; font-style: italic; }
 .hljs-keyword,
 .hljs-selector-tag,
 .hljs-doctag,
-.hljs-literal { color: #cba6f7; }
+.hljs-literal { color: #F08A85; }
 .hljs-string,
 .hljs-regexp,
-.hljs-addition { color: #a6e3a1; }
+.hljs-addition { color: #86C274; }
 .hljs-number,
 .hljs-symbol,
-.hljs-bullet { color: #fab387; }
+.hljs-bullet,
+.hljs-built_in,
+.hljs-type,
+.hljs-title.class_ { color: #EAB73A; }
 .hljs-title,
 .hljs-title.function_,
 .hljs-section,
-.hljs-name { color: #89b4fa; }
-.hljs-built_in,
-.hljs-type,
-.hljs-title.class_ { color: #f9e2af; }
+.hljs-name,
 .hljs-attr,
 .hljs-attribute,
 .hljs-property,
 .hljs-selector-class,
-.hljs-selector-id { color: #89dceb; }
+.hljs-selector-id { color: #6DB8CF; }
 .hljs-variable,
 .hljs-template-variable,
 .hljs-params,
-.hljs-deletion { color: #f38ba8; }
+.hljs-deletion { color: #E9E4D6; }
 .hljs-meta,
 .hljs-tag,
 .hljs-punctuation,
-.hljs-operator { color: #bac2de; }
+.hljs-operator { color: #B5AE9C; }
 .hljs-emphasis { font-style: italic; }
 .hljs-strong { font-weight: 700; }
 
@@ -216,34 +368,24 @@ body {
    SCROLLBAR STYLES
    =================================== */
 
+html {
+  scrollbar-color: var(--sb-ink) transparent;
+}
+
 ::-webkit-scrollbar {
   width: 10px;
+  height: 10px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #FFF3E0;
-  border-radius: 5px;
+  background: transparent;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #E85D04;
-  border-radius: 5px;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: #C2410C;
-}
-
-[data-theme="dark"] ::-webkit-scrollbar-track {
-  background: #16213E;
-}
-
-[data-theme="dark"] ::-webkit-scrollbar-thumb {
-  background: #FB923C;
-}
-
-[data-theme="dark"] ::-webkit-scrollbar-thumb:hover {
-  background: #F97316;
+  background: var(--sb-ink);
+  border: 2px solid transparent;
+  border-radius: 6px;
+  background-clip: padding-box;
 }
 
 /* ===================================
