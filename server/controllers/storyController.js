@@ -175,56 +175,101 @@ const escapeHtml = (value) =>
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
   })[ch]);
 
-// Return a server-side rendered HTML page for a story.
-// Used by scrapers and bots that cannot execute client-side React.
+const SITE_URL = (process.env.FRONTEND_URL || "https://www.spaghettibytes.blog").replace(/\/$/, "");
+const OBJECT_ID = /^[a-f0-9]{24}$/i;
+
+// Inline (base64) images are too heavy for a crawler page; keep their alt text
+const describeInlineImages = (html) =>
+  typeof html !== "string"
+    ? ""
+    : html.replace(/<img[^>]+src="data:[^"]*"[^>]*\/?>/gi, (tag) => {
+        const alt = (tag.match(/\balt="([^"]*)"/i) || [])[1];
+        return alt ? `<p><em>Image: ${alt}</em></p>` : "";
+      });
+
+const notFoundPage = () => `<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8" /><meta name="robots" content="noindex" /><title>Post not found · Spaghetti Bytes</title></head>
+<body><h1>Post not found</h1><p><a href="${SITE_URL}/blog">All posts</a></p></body></html>`;
+
+// Return a server-side rendered HTML page for a story: title, description,
+// social card tags and article data, plus the full text. Served at
+// /api/stories/:id/preview and, via vercel.json, to crawlers that request
+// /visualizer/:id (people get the React app at the same address).
 const getStoryPreview = async (req, res) => {
+  res.setHeader("Content-Type", "text/html; charset=utf-8");
   try {
+    if (!OBJECT_ID.test(req.params.id)) return res.status(404).send(notFoundPage());
     const story = await Story.findById(req.params.id).lean();
-    if (!story) {
-      return res.status(404).send("<h1>Story not found</h1>");
-    }
+    if (!story) return res.status(404).send(notFoundPage());
 
-    const cleanContent = stripBase64Images(story.content);
-    const tags = (story.tags || []).map((t) => `<span>#${escapeHtml(t)}</span>`).join(" ");
-    const date = new Date(story.createdAt).toLocaleDateString("en-US", {
-      year: "numeric", month: "long", day: "numeric",
-    });
-    const canonicalUrl = `${process.env.FRONTEND_URL || "https://www.spaghettibytes.blog"}/visualizer/${story._id}`;
+    const url = `${SITE_URL}/visualizer/${story._id}`;
+    const image = `${SITE_URL}/og-image.png`;
+    const published = new Date(story.createdAt).toISOString();
+    const modified = new Date(story.updatedAt || story.createdAt).toISOString();
+    const date = new Date(story.createdAt).toLocaleDateString("en-GB", { year: "numeric", month: "long", day: "numeric" });
+    const title = escapeHtml(story.title);
+    const summary = escapeHtml(story.summary);
+    const tags = (story.tags || []).map(escapeHtml);
+    const jsonLd = JSON.stringify({
+      "@context": "https://schema.org",
+      "@type": "BlogPosting",
+      headline: story.title,
+      description: story.summary,
+      datePublished: published,
+      dateModified: modified,
+      author: { "@type": "Person", name: "Fabio Grillo", url: `${SITE_URL}/contacts` },
+      publisher: { "@type": "Organization", name: "Spaghetti Bytes", logo: { "@type": "ImageObject", url: `${SITE_URL}/android-chrome-512x512.png` } },
+      mainEntityOfPage: url,
+      image,
+      keywords: (story.tags || []).join(", "),
+    }).replace(/</g, "\\u003c");
 
-    res.setHeader("Content-Type", "text/html; charset=utf-8");
+    res.setHeader("Cache-Control", "public, max-age=0, s-maxage=600");
     res.send(`<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>${escapeHtml(story.title)}</title>
-  <meta name="description" content="${escapeHtml(story.summary)}" />
+  <title>${title} · Spaghetti Bytes</title>
+  <meta name="description" content="${summary}" />
   <meta name="author" content="Fabio Grillo" />
-  <link rel="canonical" href="${canonicalUrl}" />
+  <link rel="canonical" href="${url}" />
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="Spaghetti Bytes" />
+  <meta property="og:title" content="${title}" />
+  <meta property="og:description" content="${summary}" />
+  <meta property="og:url" content="${url}" />
+  <meta property="og:image" content="${image}" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="article:published_time" content="${published}" />
+  <meta property="article:modified_time" content="${modified}" />
+  <meta property="article:author" content="Fabio Grillo" />
+${tags.map((t) => `  <meta property="article:tag" content="${t}" />`).join("\n")}
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="${title}" />
+  <meta name="twitter:description" content="${summary}" />
+  <meta name="twitter:image" content="${image}" />
+  <script type="application/ld+json">${jsonLd}</script>
   <style>
-    body { font-family: Georgia, serif; max-width: 800px; margin: 40px auto; padding: 0 20px; line-height: 1.8; color: #333; }
-    h1 { font-size: 2.2em; margin-bottom: 0.3em; }
-    .meta { color: #666; font-size: 0.9em; margin-bottom: 2em; }
-    .summary { font-style: italic; color: #555; border-left: 4px solid #E85D04; padding-left: 1em; margin-bottom: 2em; }
+    body { font-family: Georgia, serif; max-width: 42rem; margin: 40px auto; padding: 0 20px; line-height: 1.7; color: #1E1E16; background: #DFD9CB; }
     img { max-width: 100%; height: auto; }
-    pre { background: #f4f4f4; padding: 1em; overflow-x: auto; border-radius: 4px; }
-    code { background: #f4f4f4; padding: 0.2em 0.4em; border-radius: 3px; font-size: 0.9em; }
-    blockquote { border-left: 4px solid #ccc; margin-left: 0; padding-left: 1em; color: #666; }
+    pre { background: #1C1B16; color: #E9E4D6; padding: 1em; overflow-x: auto; }
   </style>
 </head>
 <body>
+  <header><a href="${SITE_URL}/">Spaghetti Bytes</a> · <a href="${SITE_URL}/blog">Blog</a></header>
   <article>
-    <h1>${escapeHtml(story.title)}</h1>
-    <div class="meta">By Fabio Grillo · ${date} · <a href="${canonicalUrl}">Originally published on Spaghetti Bytes</a></div>
-    <div class="summary">${escapeHtml(story.summary)}</div>
-    ${cleanContent}
-    <hr />
-    <p><em>Tags: ${tags}</em></p>
-    <p><em>Originally published at <a href="${canonicalUrl}">${canonicalUrl}</a></em></p>
+    <h1>${title}</h1>
+    <p>By Fabio Grillo · <time datetime="${published}">${date}</time></p>
+    <p><em>${summary}</em></p>
+    ${describeInlineImages(story.content)}
+    <p>Tags: ${tags.join(", ")}</p>
   </article>
 </body>
 </html>`);
   } catch (error) {
+    console.error("Story preview error:", error);
     res.status(500).send("<h1>Server error</h1>");
   }
 };
@@ -240,8 +285,7 @@ const toMarkdown = (html) => {
   return td.turndown(stripBase64Images(html));
 };
 
-const canonicalUrl = (story) =>
-  `${process.env.FRONTEND_URL || 'https://spaghettibytes.blog'}/visualizer/${story._id}`;
+const canonicalUrl = (story) => `${SITE_URL}/visualizer/${story._id}`;
 
 // Publish a story on Dev.to. Returns { success, url?, error? }
 const publishOnDevTo = async (story) => {

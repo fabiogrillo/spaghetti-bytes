@@ -119,6 +119,49 @@ test('production app', async (t) => {
         assert.equal(res.status, 404);
     });
 
+    await t.test('serves the crawler page for a post, escaped, with article data', async () => {
+        const Story = require('../models/Story');
+        const original = Story.findById;
+        Story.findById = () => ({
+            lean: async () => ({
+                _id: 'aaaaaaaaaaaaaaaaaaaaaaaa',
+                title: 'Pipes </script><b>& tags</b>',
+                summary: 'A "quoted" summary',
+                tags: ['Docker'],
+                content: '<p>Body</p><img src="data:image/png;base64,AAAA" alt="A chart">',
+                createdAt: new Date('2026-04-22'),
+            }),
+        });
+        try {
+            const res = await fetch(`${baseUrl}/visualizer/aaaaaaaaaaaaaaaaaaaaaaaa`);
+            assert.equal(res.status, 200);
+            const html = await res.text();
+            assert.match(html, /<title>Pipes &lt;\/script&gt;&lt;b&gt;&amp; tags&lt;\/b&gt; · Spaghetti Bytes<\/title>/);
+            assert.match(html, /<link rel="canonical" href="https:\/\/www\.spaghettibytes\.blog\/visualizer\/a{24}" \/>/);
+            assert.match(html, /<meta property="og:type" content="article" \/>/);
+            assert.match(html, /"@type":"BlogPosting"/);
+            // The title inside JSON-LD cannot close the script element
+            assert.doesNotMatch(html.split('application/ld+json')[1].split('</script>')[0], /</);
+            assert.match(html, /Image: A chart/);
+            assert.doesNotMatch(html, /base64/);
+        } finally {
+            Story.findById = original;
+        }
+    });
+
+    await t.test('answers a malformed post id with a noindex 404', async () => {
+        const res = await fetch(`${baseUrl}/visualizer/not-an-id`);
+        assert.equal(res.status, 404);
+        assert.match(await res.text(), /<meta name="robots" content="noindex" \/>/);
+    });
+
+    await t.test('no longer serves the feeds', async () => {
+        for (const path of ['/rss.xml', '/atom.xml', '/feed.json']) {
+            const res = await fetch(`${baseUrl}${path}`);
+            assert.equal(res.status, 404, path);
+        }
+    });
+
     await t.test('returns JSON 404 for unknown routes', async () => {
         const res = await fetch(`${baseUrl}/api/does-not-exist`);
         assert.equal(res.status, 404);

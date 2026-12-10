@@ -15,6 +15,11 @@
   ],
   "routes": [
     { "src": "/api/(.*)", "dest": "/server/server.js" },
+    {
+      "src": "/visualizer/([a-fA-F0-9]{24})",
+      "has": [{ "type": "header", "key": "user-agent", "value": ".*(Googlebot|Google-InspectionTool|bingbot|Bingbot|DuckDuckBot|Applebot|YandexBot|LinkedInBot|facebookexternalhit|Facebot|Twitterbot|Slackbot|Discordbot|WhatsApp|TelegramBot|redditbot|Mastodon|Bluesky).*" }],
+      "dest": "/server/server.js"
+    },
     { "src": "/sitemap\\.xml", "dest": "/server/server.js" },
     { "src": "/robots\\.txt", "dest": "/server/server.js" },
     { "src": "/static/(.*)", "dest": "/client/static/$1" },
