@@ -42,3 +42,8 @@ server/.env
 
 .vercel
 .env*.local
+
+# Agent skills (restore with `npx skills install` from skills-lock.json)
+.claude/skills/
+# taste-skill build state and checker output
+.taste-skill/
