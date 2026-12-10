@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-Spaghetti Bytes is a full-stack blog platform built with React (Vite), Express 5, and MongoDB. It has a cartoon-themed design system, a TipTap rich-text editor for posts, goals tracking, a newsletter with double opt-in, cross-posting to Dev.to/Hashnode, and admin pages for managing content.
+Spaghetti Bytes is a full-stack blog platform built with React (Vite), Express 5, and MongoDB. It has a building-block design system (see `DESIGN.md`), a TipTap rich-text editor for posts, goals tracking, a newsletter with double opt-in, cross-posting to Dev.to/Hashnode, and admin pages for managing content.
 
 ## Development Commands
 
@@ -61,10 +61,12 @@ Client (React + Vite) and server (Express) are separate npm packages under a com
 
 **Key Components:**
 - `ImprovedNavbar.jsx` - Main navigation with auth state and theme toggle
-- `TipTapEditor.jsx` - Rich text editor with syntax highlighting and image insertion
-- `Wall.jsx` / `ImprovedStoryCard.jsx` - Story list
-- `NewsletterWidget.jsx` - Newsletter signup
-- `StatsDisplay.jsx` - Story/goal counters from `/api/analytics/quick-stats`
+- `TipTapEditor.jsx` - Rich text editor with syntax highlighting and image insertion (read-only mode adds no styles: the page owns typography)
+- `PostBlock.jsx` - A post as a block (topic colour, spec line, reading position); used by Home, Blog and related posts
+- `NewsletterWidget.jsx` - Newsletter signup; `SupportNote.jsx` - PayPal support link (hidden unless `VITE_PAYPAL_USERNAME` is set)
+- `CookieBanner.jsx` / `CookieSettings.jsx` - Consent; Google Analytics loads only after consent (`utils/consent.js`)
+- `StatsDisplay.jsx` - Story/goal counters from `/api/analytics/quick-stats` (admin Manager page)
+- `utils/topics.js` maps free-text tags to three topic families; `utils/format.js` holds the one date format and post numbering
 
 **API calls:** most pages call `fetch('/api/...')` directly; `src/Api.js` is an axios instance (dynamic baseURL, credentials included, 401 interceptor) used by a few components.
 
@@ -133,12 +135,13 @@ NODE_ENV                # "production" on Vercel
 
 ## Theme System
 
-Two themes implemented with Tailwind + DaisyUI:
-- **Cartoon Mode** (light) - Playful with bright colors, cartoon shadows
-- **Night Mode** (dark) - Dark theme with high contrast
-- Theme persisted in localStorage
-- Custom Tailwind utilities: `.shadow-cartoon`, `.rounded-cartoon`
-- Theme colors: purple (#A855F7), blue (#3B82F6), green (#10B981), pink (#EC4899)
+The visual system is documented in `DESIGN.md` (tokens, rules, components). In short:
+- Tailwind + DaisyUI with two themes, `light` (putty) and `dark` (charcoal), selected by `data-theme` on `<html>`. An inline script in `index.html` applies the saved or system theme before first paint.
+- Building blocks: `.sb-block` (ink outline + hard 4px extrusion), `.sb-press` (pressable), fills `.sb-action` (red, actions only), `.sb-topic-yellow|blue|green` (topic families), `.sb-fill-ink`. Defined in `client/src/index.css`.
+- Colour vars `--sb-ink`, `--sb-muted`, `--sb-link`, `--sb-outline`, `--sb-extrude` switch per theme; use them instead of `text-base-content/70`-style opacity.
+- Fonts are self-hosted via Fontsource: Archivo (display), Atkinson Hyperlegible Next (body), JetBrains Mono (code).
+- Reading text is capped at `max-w-measure` (38rem). Numbers use tabular figures (`.tnum`). Red is for actions only.
+- Legacy `shadow-soft*` / `rounded-soft` / `.gradient-text` survive only in admin pages (editor, tables, Manager, Login).
 
 ## Performance
 
