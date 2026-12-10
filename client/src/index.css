@@ -10,9 +10,14 @@
 
 html,
 body,
-#root,
-.App {
+#root {
   height: 100%;
+}
+
+/* min-height, not height: a fixed-height .App ends the sticky navbar's
+   containing block after one viewport, so the navbar scrolled away */
+.App {
+  min-height: 100%;
 }
 
 .App {
@@ -145,13 +150,67 @@ body {
   @apply text-slate-200;
 }
 
-[data-theme="dark"] .ProseMirror code {
+[data-theme="dark"] .ProseMirror :not(pre) > code {
   @apply bg-slate-800 text-slate-300;
 }
 
-[data-theme="dark"] .ProseMirror pre {
-  @apply bg-slate-900 text-slate-100;
+/* ===================================
+   CODE BLOCKS
+   One dark surface in both themes. In light mode the prose styles used to put
+   a cream background behind light code text, which made code unreadable.
+   Token colours are a Catppuccin Mocha-style palette tuned for AA contrast
+   on #1e1e2e.
+   =================================== */
+
+.ProseMirror pre,
+.prose pre {
+  background-color: #1e1e2e;
+  color: #cdd6f4;
 }
+
+.ProseMirror pre code,
+.prose pre code {
+  background: transparent;
+  color: inherit;
+  padding: 0;
+  border-radius: 0;
+  font-size: inherit;
+}
+
+.hljs-comment,
+.hljs-quote { color: #9399b2; font-style: italic; }
+.hljs-keyword,
+.hljs-selector-tag,
+.hljs-doctag,
+.hljs-literal { color: #cba6f7; }
+.hljs-string,
+.hljs-regexp,
+.hljs-addition { color: #a6e3a1; }
+.hljs-number,
+.hljs-symbol,
+.hljs-bullet { color: #fab387; }
+.hljs-title,
+.hljs-title.function_,
+.hljs-section,
+.hljs-name { color: #89b4fa; }
+.hljs-built_in,
+.hljs-type,
+.hljs-title.class_ { color: #f9e2af; }
+.hljs-attr,
+.hljs-attribute,
+.hljs-property,
+.hljs-selector-class,
+.hljs-selector-id { color: #89dceb; }
+.hljs-variable,
+.hljs-template-variable,
+.hljs-params,
+.hljs-deletion { color: #f38ba8; }
+.hljs-meta,
+.hljs-tag,
+.hljs-punctuation,
+.hljs-operator { color: #bac2de; }
+.hljs-emphasis { font-style: italic; }
+.hljs-strong { font-weight: 700; }
 
 /* ===================================
    SCROLLBAR STYLES
@@ -285,7 +344,9 @@ body {
   backdrop-filter: blur(4px);
 }
 
-pre:hover .copy-code-btn {
+pre:hover .copy-code-btn,
+pre:focus-within .copy-code-btn,
+.copy-code-btn:focus-visible {
   opacity: 1;
 }
 
@@ -303,23 +364,6 @@ pre:hover .copy-code-btn {
 .copy-code-btn svg {
   width: 14px;
   height: 14px;
-}
-
-/* Light theme adjustments */
-[data-theme="light"] .copy-code-btn {
-  color: #64748b;
-  background-color: rgba(241, 245, 249, 0.9);
-  border-color: rgba(148, 163, 184, 0.3);
-}
-
-[data-theme="light"] .copy-code-btn:hover {
-  color: #334155;
-  background-color: rgba(241, 245, 249, 0.98);
-}
-
-[data-theme="light"] .copy-code-btn.copied {
-  color: #16a34a;
-  border-color: rgba(22, 163, 74, 0.4);
 }
 
 /* Mobile: always show button */

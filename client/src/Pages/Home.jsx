@@ -225,7 +225,7 @@ const Home = () => {
                     <div className="flex items-center justify-between pt-1">
                       <span className="text-xs opacity-40 flex items-center gap-1">
                         <BiTime />
-                        {Math.max(1, Math.ceil((latestStories[0].content?.split(/\s+/).length || 200) / 200))} min read
+                        {latestStories[0].readingTime || 1} min read
                       </span>
                       <Link to={`/visualizer/${latestStories[0]._id}`}>
                         <motion.button

@@ -1,6 +1,9 @@
 // tailwind.config.js - Custom Spaghetti Bytes theme system
 module.exports = {
   content: ["./src/**/*.{js,jsx,ts,tsx}"],
+  // dark: utilities follow the site's theme toggle (data-theme on <html>),
+  // not the operating system's colour scheme
+  darkMode: ['selector', '[data-theme="dark"]'],
   theme: {
     extend: {
       boxShadow: {

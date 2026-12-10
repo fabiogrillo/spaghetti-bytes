@@ -66,8 +66,9 @@ const StoryVisualizer = () => {
     const fetchStory = async () => {
       try {
         const response = await fetch(`/api/stories/${storyId}`);
-        const data = await response.json();
-        setStory(data);
+        // A 404 or 500 returns { message }: treat it as "not found" instead of
+        // rendering it as a story (which crashed on story.content.split)
+        setStory(response.ok ? await response.json() : null);
       } catch (error) {
         console.error("Error fetching story:", error);
       } finally {
@@ -102,7 +103,7 @@ const StoryVisualizer = () => {
     );
   }
 
-  const readingTime = Math.ceil(story.content.split(/\s+/).length / 200);
+  const readingTime = Math.max(1, Math.ceil(String(story.content || '').split(/\s+/).length / 200));
 
   return (
     <>
@@ -210,7 +211,7 @@ const StoryVisualizer = () => {
             prose-a:text-primary prose-a:no-underline hover:prose-a:underline
             prose-strong:text-base-content prose-strong:font-semibold
             prose-code:bg-base-200 prose-code:px-1.5 prose-code:py-0.5 prose-code:rounded prose-code:text-sm
-            prose-pre:bg-base-200 prose-pre:border prose-pre:border-base-300
+            prose-pre:border prose-pre:border-base-300
             prose-blockquote:border-l-4 prose-blockquote:border-primary prose-blockquote:italic
             prose-img:rounded-lg prose-img:shadow-soft-lg
             dark:prose-invert"
