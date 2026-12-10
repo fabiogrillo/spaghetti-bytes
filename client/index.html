@@ -2,7 +2,6 @@
 <html lang="en">
 
 <head>
-  <!-- Google tag (gtag.js) -->
   <script>
     // Apply the saved (or system) theme before first paint: no light flash
     // for dark-mode readers. ThemeToggle keeps it in sync afterwards.
@@ -15,13 +14,7 @@
       } catch (e) {}
     })();
   </script>
-  <script async src="https://www.googletagmanager.com/gtag/js?id=G-DQTSBB55KE"></script>
-  <script>
-    window.dataLayer = window.dataLayer || [];
-    function gtag() { dataLayer.push(arguments); }
-    gtag('js', new Date());
-    gtag('config', 'G-DQTSBB55KE');
-  </script>
+  <!-- Google Analytics loads only after consent: see src/utils/consent.js -->
 
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />

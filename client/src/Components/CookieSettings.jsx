@@ -1,209 +1,91 @@
-import React, { useState, useEffect } from 'react';
-import { motion } from 'framer-motion';
-import { BiCookie, BiCheck, BiX } from 'react-icons/bi';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { BiX } from 'react-icons/bi';
+import { getConsent, setConsent } from '../utils/consent';
 
+// Cookie preferences, opened from the footer ("Cookie settings" dispatches
+// sb:cookie-settings). A native <dialog>: focus is trapped and Escape closes.
 const CookieSettings = () => {
-    const [isOpen, setIsOpen] = useState(false);
-    const [preferences, setPreferences] = useState({
-        necessary: true,
-        analytics: false,
-        marketing: false
-    });
-    const [currentTheme, setCurrentTheme] = useState('modern');
+  const dialogRef = useRef(null);
+  const [analytics, setAnalytics] = useState(false);
+  const [saved, setSaved] = useState(false);
 
-    // The footer's "Cookie settings" link opens this panel
-    useEffect(() => {
-        const open = () => setIsOpen(true);
-        window.addEventListener('sb:cookie-settings', open);
-        return () => window.removeEventListener('sb:cookie-settings', open);
-    }, []);
-
-    useEffect(() => {
-        const consent = localStorage.getItem('cookieConsent');
-        if (consent) {
-            const data = JSON.parse(consent);
-            setPreferences({
-                necessary: true, // Always true
-                analytics: data.analytics || false,
-                marketing: data.marketing || false
-            });
-        }
-    }, []);
-
-    useEffect(() => {
-        const detectTheme = () => {
-            const theme = document.documentElement.getAttribute('data-theme');
-            setCurrentTheme(theme || 'modern');
-        };
-
-        detectTheme();
-
-        // Observer per rilevare cambio tema
-        const observer = new MutationObserver(detectTheme);
-        observer.observe(document.documentElement, {
-            attributes: true,
-            attributeFilter: ['data-theme']
-        });
-
-        return () => observer.disconnect();
-    }, []);
-
-    const isFestive = currentTheme === 'festive';
-
-    const savePreferences = () => {
-        const consentData = {
-            ...preferences,
-            timestamp: new Date().toISOString()
-        };
-
-        localStorage.setItem('cookieConsent', JSON.stringify(consentData));
-
-        // Update Google Analytics consent
-        if (window.gtag) {
-            window.gtag('consent', 'update', {
-                'analytics_storage': preferences.analytics ? 'granted' : 'denied',
-                'ad_storage': preferences.marketing ? 'granted' : 'denied'
-            });
-        }
-
-        setIsOpen(false);
-
-        // Show success notification
-        alert('Cookie preferences updated!');
+  useEffect(() => {
+    const open = () => {
+      setAnalytics(Boolean(getConsent()?.analytics));
+      setSaved(false);
+      dialogRef.current?.showModal();
     };
+    window.addEventListener('sb:cookie-settings', open);
+    return () => window.removeEventListener('sb:cookie-settings', open);
+  }, []);
 
-    return (
-        <>
-            {/* Floating Cookie Button */}
-            <motion.button
-                whileHover={{ scale: 1.1 }}
-                whileTap={{ scale: 0.95 }}
-                onClick={() => setIsOpen(true)}
-                className="fixed bottom-6 right-6 z-40 btn btn-circle btn-sm bg-gradient-to-br from-accent to-warning text-white shadow-soft-lg hover:shadow-soft-hover transition-all duration-300"
-                aria-label="Cookie settings"
-            >
-                <BiCookie size={20} />
-            </motion.button>
+  const close = () => dialogRef.current?.close();
 
-            {/* Settings Modal */}
-            {isOpen && (
-                <>
-                    {/* Backdrop */}
-                    <div
-                        className="fixed inset-0 bg-black bg-opacity-50 z-50"
-                        onClick={() => setIsOpen(false)}
-                    />
+  const save = (event) => {
+    event.preventDefault();
+    setConsent({ analytics });
+    setSaved(true);
+    setTimeout(close, 700);
+  };
 
-                    {/* Modal */}
-                    <motion.div
-                        initial={{ scale: 0.9, opacity: 0 }}
-                        animate={{ scale: 1, opacity: 1 }}
-                        className="fixed inset-0 flex items-center justify-center z-50 p-4"
-                    >
-                        <div className="bg-base-100/95 backdrop-blur-md rounded-soft shadow-soft-lg border border-base-200 p-6 w-full max-w-lg max-h-[90vh] overflow-y-auto">
-                            <div className="flex items-center justify-between mb-6">
-                                <h2 className="text-2xl font-bold flex items-center gap-2">
-                                    <BiCookie className="text-warning" />
-                                    {isFestive ? '🎄 Cookie Preferences 🎅' : 'Cookie Preferences'}
-                                </h2>
-                                <button
-                                    onClick={() => setIsOpen(false)}
-                                    className="btn btn-ghost btn-circle btn-sm"
-                                >
-                                    <BiX size={20} />
-                                </button>
-                            </div>
+  return (
+    <dialog
+      ref={dialogRef}
+      aria-labelledby="cookie-settings-heading"
+      className="sb-block p-0 w-[min(28rem,calc(100vw-2rem))] text-base-content backdrop:bg-black/50"
+      onClick={(event) => event.target === dialogRef.current && close()}
+    >
+      <form onSubmit={save} className="p-6">
+        <div className="flex items-start justify-between gap-4">
+          <h2 id="cookie-settings-heading" className="font-display font-extrabold text-xl">Cookie settings</h2>
+          <button type="button" onClick={close} aria-label="Close" className="p-1 -m-1">
+            <BiX aria-hidden="true" size={22} />
+          </button>
+        </div>
 
-                            <div className="space-y-4">
-                                {/* Necessary Cookies */}
-                                <div className="p-4 rounded-soft border-l-4 border-l-primary bg-primary/10 hover:bg-primary/20 transition-colors duration-300">
-                                    <div className="flex items-center justify-between">
-                                        <div className="flex-1">
-                                            <h3 className="font-semibold">Essential Cookies</h3>
-                                            <p className="text-sm opacity-80">
-                                                Required for the website to function properly
-                                            </p>
-                                        </div>
-                                        <input
-                                            type="checkbox"
-                                            checked={preferences.necessary}
-                                            disabled
-                                            className="checkbox checkbox-primary"
-                                        />
-                                    </div>
-                                </div>
+        <fieldset className="mt-5 space-y-5">
+          <legend className="sr-only">What this site may store</legend>
 
-                                {/* Analytics Cookies */}
-                                <div className="p-4 rounded-soft border-l-4 border-l-accent bg-accent/10 hover:bg-accent/20 transition-colors duration-300">
-                                    <div className="flex items-center justify-between">
-                                        <div className="flex-1">
-                                            <h3 className="font-semibold">Analytics Cookies</h3>
-                                            <p className="text-sm opacity-80">
-                                                Help me understand how you use the website
-                                            </p>
-                                        </div>
-                                        <input
-                                            type="checkbox"
-                                            checked={preferences.analytics}
-                                            onChange={(e) => setPreferences({
-                                                ...preferences,
-                                                analytics: e.target.checked
-                                            })}
-                                            className="checkbox checkbox-primary"
-                                        />
-                                    </div>
-                                </div>
+          <div className="flex items-start gap-3">
+            <input id="cookie-necessary" type="checkbox" checked disabled className="checkbox mt-0.5" />
+            <label htmlFor="cookie-necessary">
+              <span className="font-bold block">Necessary</span>
+              <span className="text-sm" style={{ color: 'var(--sb-muted)' }}>
+                Your theme, where you stopped reading, and this choice, kept in your browser. Always on.
+              </span>
+            </label>
+          </div>
 
-                                {/* Marketing Cookies */}
-                                <div className="p-4 rounded-soft border-l-4 border-l-warning bg-warning/10 hover:bg-warning/20 transition-colors duration-300">
-                                    <div className="flex items-center justify-between">
-                                        <div className="flex-1">
-                                            <h3 className="font-semibold">Marketing Cookies</h3>
-                                            <p className="text-sm opacity-80">
-                                                Used for targeted advertising (currently not used)
-                                            </p>
-                                        </div>
-                                        <input
-                                            type="checkbox"
-                                            checked={preferences.marketing}
-                                            onChange={(e) => setPreferences({
-                                                ...preferences,
-                                                marketing: e.target.checked
-                                            })}
-                                            className="checkbox checkbox-primary"
-                                        />
-                                    </div>
-                                </div>
-                            </div>
+          <div className="flex items-start gap-3">
+            <input
+              id="cookie-analytics"
+              type="checkbox"
+              checked={analytics}
+              onChange={(event) => setAnalytics(event.target.checked)}
+              className="checkbox mt-0.5"
+            />
+            <label htmlFor="cookie-analytics">
+              <span className="font-bold block">Analytics</span>
+              <span className="text-sm" style={{ color: 'var(--sb-muted)' }}>
+                Google Analytics, to see which posts get read. Off unless you turn it on.
+              </span>
+            </label>
+          </div>
+        </fieldset>
 
-                            <div className="mt-6 flex gap-2">
-                                <motion.button
-                                    whileHover={{ scale: 1.02 }}
-                                    whileTap={{ scale: 0.98 }}
-                                    onClick={savePreferences}
-                                    className="btn bg-gradient-to-br from-primary to-accent text-white rounded-soft shadow-soft-lg hover:shadow-soft-hover transition-all duration-300 flex-1"
-                                >
-                                    <BiCheck size={20} />
-                                    Save Preferences
-                                </motion.button>
-                                <button
-                                    onClick={() => setIsOpen(false)}
-                                    className="btn btn-ghost rounded-soft"
-                                >
-                                    Cancel
-                                </button>
-                            </div>
-
-                            <p className="text-xs text-gray-600 dark:text-gray-400 mt-4 text-center">
-                                Read my <Link to="/privacy" className="underline">Privacy Policy</Link> for more information
-                            </p>
-                        </div>
-                    </motion.div>
-                </>
-            )}
-        </>
-    );
+        <div className="flex items-center gap-4 mt-6">
+          <button type="submit" className="sb-block sb-press sb-action h-11 px-5 font-display font-bold">
+            Save
+          </button>
+          <p role="status" className="text-sm font-bold">{saved ? 'Saved.' : ''}</p>
+        </div>
+        <p className="text-sm mt-5">
+          <Link to="/privacy" className="sb-link font-bold" onClick={close}>Privacy policy</Link>
+        </p>
+      </form>
+    </dialog>
+  );
 };
 
 export default CookieSettings;
