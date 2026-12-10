@@ -27,7 +27,6 @@ import TableManager from "./Pages/TableManager";
 import StoryVisualizer from "./Pages/StoryVisualizer";
 import GoalPublisher from "./Pages/GoalPublisher";
 import TableGoals from "./Pages/TableGoals";
-import DonationButton from "./Components/DonationButton";
 import CookieBanner from "./Components/CookieBanner";
 import CookieSettings from "./Components/CookieSettings";
 import Privacy from "./Pages/Privacy";
@@ -242,7 +241,6 @@ const AppContent = ({ isAuthenticated, setAuthenticated, username, setUsername, 
       <Footer />
       <CookieBanner />
       <CookieSettings />
-      <DonationButton variant="floating" />
       <Analytics />
       <SpeedInsights />
     </>

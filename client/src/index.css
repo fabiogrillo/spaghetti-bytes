@@ -47,6 +47,9 @@
     transform: translate(2px, 2px);
   }
 
+  /* The action fill: the one red thing to press. White text 4.9:1 */
+  .sb-action { --sb-block: #C94143; color: #FFFFFF; }
+
   /* Topic fills: text on them is always ink (blue fails AA with white) */
   .sb-topic-yellow { --sb-block: #EAB73A; color: #1E1E16; }
   .sb-topic-blue   { --sb-block: #3E94AD; color: #1E1E16; }
@@ -236,9 +239,11 @@ time,
    =================================== */
 
 /* Article prose colours, per theme */
-/* The typography plugin sets these variables on .prose itself, so they are
-   overridden at .prose level with a more specific selector. */
-html .prose {
+/* The typography plugin (and DaisyUI, at 80% opacity) set these variables on
+   .prose itself, so they are overridden at .prose level with a more specific
+   selector. */
+:root[data-theme] .prose,
+:root:not([data-theme]) .prose {
   --tw-prose-body: #1E1E16;
   --tw-prose-headings: #1E1E16;
   --tw-prose-lead: #4A4840;
@@ -255,7 +260,7 @@ html .prose {
   --tw-prose-td-borders: #C4BCAA;
 }
 
-[data-theme="dark"] .prose {
+:root[data-theme="dark"] .prose {
   --tw-prose-body: #E9E4D6;
   --tw-prose-headings: #E9E4D6;
   --tw-prose-lead: #B5AE9C;
@@ -294,6 +299,39 @@ html .prose {
 
 [data-theme="dark"] .ProseMirror :not(pre) > code {
   @apply bg-slate-800 text-slate-300;
+}
+
+/* ===================================
+   ARTICLE BODY
+   Extras the prose-* utilities can't express. Blockquotes become quiet
+   blocks (no coloured side rule, no decorative quote marks); images get the
+   ink outline every block has; tables get ink rules.
+   =================================== */
+
+.sb-article blockquote {
+  background-color: theme('colors.base-200');
+  border: 2px solid var(--sb-outline);
+  border-radius: 0.375rem;
+  padding: 0.25rem 1.25rem;
+  font-style: normal;
+}
+
+.sb-article blockquote p::before,
+.sb-article blockquote p::after {
+  content: none;
+}
+
+.sb-article img {
+  border: 2px solid var(--sb-outline);
+  border-radius: 0.375rem;
+}
+
+.sb-article table {
+  font-variant-numeric: tabular-nums;
+}
+
+.sb-article :is(h1, h2, h3):focus {
+  outline: none;
 }
 
 /* ===================================

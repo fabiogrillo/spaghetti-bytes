@@ -1,235 +1,107 @@
-import React, { useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { BiEnvelope, BiCheck } from 'react-icons/bi';
-import { BsStars } from "react-icons/bs";
-import { useToast } from './ToastProvider';
+import { useId, useState } from 'react';
 
-const NewsletterWidget = ({ source = 'homepage', variant = 'default' }) => {
-    const [email, setEmail] = useState('');
-    const [status, setStatus] = useState('idle'); // idle, loading, success, error
-    const [message, setMessage] = useState('');
-    const toast = useToast();
+// Newsletter signup as a block. Double opt-in on the server: a successful
+// request only means the confirmation email is on its way, and the copy says
+// so. Errors stay next to the field until the reader changes it.
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-    // Email validation regex
-    const validateEmail = (email) => {
-        const regex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-        return regex.test(email);
-    };
+const NewsletterWidget = ({ source = 'article', heading = 'Get the next post by email' }) => {
+  const [email, setEmail] = useState('');
+  const [status, setStatus] = useState('idle'); // idle | loading | success | error
+  const [message, setMessage] = useState('');
+  const inputId = useId();
+  const messageId = useId();
 
-    const handleSubmit = async (e) => {
-        e.preventDefault();
-
-        // Validate email
-        if (!email) {
-            toast.error('Please enter your email address');
-            return;
-        }
-
-        if (!validateEmail(email)) {
-            toast.error('Please enter a valid email address');
-            return;
-        }
-
-        setStatus('loading');
-
-        try {
-            const response = await fetch('/api/newsletter/subscribe', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    email,
-                    source,
-                    ...(document.referrer && { referrer: document.referrer })
-                })
-            });
-
-            const data = await response.json();
-
-            if (response.ok) {
-                setStatus('success');
-                setMessage(data.message || 'Successfully subscribed! Check your email to confirm.');
-                toast.success('🎉 Successfully subscribed! Check your email to confirm.');
-                setEmail('');
-
-                // Reset status after 3 seconds
-                setTimeout(() => {
-                    setStatus('idle');
-                    setMessage('');
-                }, 3000);
-            } else {
-                setStatus('error');
-                setMessage(data.error || 'Something went wrong. Please try again.');
-                toast.error(data.error || 'Failed to subscribe. Please try again.');
-
-                // Reset status after 3 seconds
-                setTimeout(() => {
-                    setStatus('idle');
-                }, 3000);
-            }
-        } catch (error) {
-            setStatus('error');
-            setMessage('Network error. Please try again later.');
-            toast.error('Network error. Please check your connection and try again.');
-
-            // Reset status after 3 seconds
-            setTimeout(() => {
-                setStatus('idle');
-            }, 3000);
-        }
-    };
-
-    // Different variants for different placements
-    if (variant === 'inline') {
-        return (
-            <div className="bg-gradient-to-r from-error to-secondary p-6 rounded-soft shadow-soft-lg border border-base-300">
-                <h3 className="text-2xl font-bold text-white mb-2 flex items-center gap-2">
-                    <BsStars className="animate-pulse" />
-                    Never Miss a Byte!
-                </h3>
-                <p className="text-white/90 mb-4">
-                    Get weekly updates on new articles, tips, and resources.
-                </p>
-
-                <form onSubmit={handleSubmit} className="flex flex-col sm:flex-row gap-2">
-                    <input
-                        type="email"
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
-                        placeholder="your@email.com"
-                        className="input input-bordered flex-1 rounded-soft w-full"
-                        disabled={status === 'loading' || status === 'success'}
-                    />
-                    <motion.button
-                        whileHover={{ scale: 1.05 }}
-                        whileTap={{ scale: 0.95 }}
-                        type="submit"
-                        disabled={status === 'loading' || status === 'success'}
-                        className="btn bg-white text-secondary rounded-soft shadow-soft hover:shadow-soft-lg w-full sm:w-auto px-6"
-                    >
-                        {status === 'loading' ? (
-                            <span className="loading loading-spinner"></span>
-                        ) : status === 'success' ? (
-                            <BiCheck size={20} />
-                        ) : (
-                            'Subscribe'
-                        )}
-                    </motion.button>
-                </form>
-
-                <AnimatePresence>
-                    {message && (
-                        <motion.p
-                            initial={{ opacity: 0, y: -10 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            exit={{ opacity: 0 }}
-                            className={`text-sm mt-2 ${status === 'error' ? 'text-red-200' : 'text-white'
-                                }`}
-                        >
-                            {message}
-                        </motion.p>
-                    )}
-                </AnimatePresence>
-            </div>
-        );
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+    if (!EMAIL.test(email)) {
+      setStatus('error');
+      setMessage('That doesn’t look like an email address. Check for a missing @ or dot.');
+      return;
     }
 
-    // Default widget (sidebar/modal)
-    return (
-        <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="bg-white dark:bg-gray-800 p-8 rounded-soft shadow-soft-lg border border-base-300"
-        >
-            <div className="text-center mb-6">
-                <motion.div
-                    animate={{
-                        rotate: [0, -10, 10, -10, 0],
-                        scale: [1, 1.1, 1]
-                    }}
-                    transition={{ duration: 3, repeat: Infinity }}
-                    className="text-6xl mx-auto mb-4"
-                >
-                    📬
-                </motion.div>
+    setStatus('loading');
+    setMessage('');
+    try {
+      const response = await fetch('/api/newsletter/subscribe', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email,
+          source,
+          ...(document.referrer && { referrer: document.referrer }),
+        }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (response.ok) {
+        setStatus('success');
+        setMessage(`Almost done: open the email sent to ${email} and confirm.`);
+        setEmail('');
+      } else {
+        setStatus('error');
+        setMessage(data.error || data.message || 'The signup didn’t go through. Try again in a minute.');
+      }
+    } catch {
+      setStatus('error');
+      setMessage('No connection to the server. Check your network and try again.');
+    }
+  };
 
-                <h2 className="text-3xl font-bold mb-2 dark:text-white">
-                    Join the <span className="gradient-text">Spaghetti Club</span>!
-                </h2>
+  return (
+    <section aria-labelledby={`${inputId}-heading`}>
+      <h2 id={`${inputId}-heading`} className="font-display text-xl font-extrabold">
+        {heading}
+      </h2>
+      <p className="mt-2" style={{ color: 'var(--sb-muted)' }}>
+        One email when a new post is out. No spam, unsubscribe in one click.
+      </p>
 
-                <p className="text-gray-600 dark:text-gray-300">
-                    🍝 Weekly digest of coding recipes<br />
-                    🚀 Early access to new content<br />
-                    💡 Exclusive tips & resources
-                </p>
-            </div>
-
-            <form onSubmit={handleSubmit} className="space-y-4">
-                <div className="form-control">
-                    <label className="label">
-                        <span className="label-text flex items-center gap-2 text-gray-700 dark:text-gray-300">
-                            <BiEnvelope className="text-error" />
-                            Your email address
-                        </span>
-                    </label>
-                    <input
-                        type="email"
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
-                        placeholder="chef@example.com"
-                        className="input input-bordered w-full rounded-soft shadow-soft"
-                        disabled={status === 'loading' || status === 'success'}
-                    />
-                </div>
-
-                <motion.button
-                    whileHover={{ scale: 1.02 }}
-                    whileTap={{ scale: 0.98 }}
-                    type="submit"
-                    disabled={status === 'loading' || status === 'success'}
-                    className={`btn w-full rounded-soft shadow-soft-lg hover:shadow-soft-hover ${status === 'success'
-                        ? 'bg-green-500 text-white'
-                        : 'bg-error text-white'
-                        }`}
-                >
-                    {status === 'loading' ? (
-                        <>
-                            <span className="loading loading-spinner"></span>
-                            Subscribing...
-                        </>
-                    ) : status === 'success' ? (
-                        <>
-                            <BiCheck size={24} />
-                            Subscribed!
-                        </>
-                    ) : (
-                        <>
-                            <BiEnvelope size={20} />
-                            Subscribe to Newsletter
-                        </>
-                    )}
-                </motion.button>
-
-                <AnimatePresence>
-                    {message && (
-                        <motion.div
-                            initial={{ opacity: 0, y: -10 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            exit={{ opacity: 0 }}
-                            className={`alert ${status === 'error' ? 'alert-error' : 'alert-success'
-                                } rounded-soft`}
-                        >
-                            <span>{message}</span>
-                        </motion.div>
-                    )}
-                </AnimatePresence>
-            </form>
-
-            <p className="text-xs text-gray-500 text-center mt-4">
-                No spam, unsubscribe anytime.
-                <br />I respect your inbox! 💌
+      {status === 'success' ? (
+        <p role="status" className="mt-4 font-bold">
+          {message}
+        </p>
+      ) : (
+        <form onSubmit={handleSubmit} noValidate className="mt-4">
+          <label htmlFor={inputId} className="block text-sm font-bold mb-1.5">
+            Email address
+          </label>
+          <div className="flex flex-col sm:flex-row gap-3">
+            <input
+              id={inputId}
+              type="email"
+              autoComplete="email"
+              inputMode="email"
+              value={email}
+              onChange={(event) => {
+                setEmail(event.target.value);
+                if (status === 'error') setStatus('idle');
+              }}
+              placeholder="you@example.com"
+              aria-invalid={status === 'error'}
+              aria-describedby={status === 'error' ? messageId : undefined}
+              disabled={status === 'loading'}
+              className="w-full sm:w-auto sm:flex-1 min-w-0 h-11 shrink-0 px-3 rounded-block border-2 bg-base-100 text-base-content
+                placeholder:text-[color:var(--sb-muted)]"
+              style={{ borderColor: 'var(--sb-outline)' }}
+            />
+            <button
+              type="submit"
+              disabled={status === 'loading'}
+              className="sb-block sb-press sb-action h-11 px-5 font-display font-bold
+                disabled:opacity-70 disabled:cursor-wait"
+            >
+              {status === 'loading' ? 'Subscribing…' : 'Subscribe'}
+            </button>
+          </div>
+          {status === 'error' && (
+            <p id={messageId} role="alert" className="mt-2 text-sm font-bold" style={{ color: 'var(--sb-link)' }}>
+              {message}
             </p>
-        </motion.div>
-    );
+          )}
+        </form>
+      )}
+    </section>
+  );
 };
 
 export default NewsletterWidget;

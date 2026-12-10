@@ -357,9 +357,13 @@ const TipTapEditor = ({ value, onChange, readOnly = false }) => {
         {!readOnly && <MenuBar editor={editor} onImageClick={() => setShowImageModal(true)} onLinkClick={handleLinkClick} />}
         <EditorContent
           editor={editor}
-          className={`
+          className={readOnly
+            // Read mode: the page that shows the post owns the typography
+            // (StoryVisualizer's .prose wrapper); add nothing here.
+            ? ''
+            : `
             prose prose-lg max-w-none
-            ${!readOnly ? 'min-h-[400px] p-6 bg-base-100 rounded-b-soft border border-t-0 border-base-300' : ''}
+            min-h-[400px] p-6 bg-base-100 rounded-b-soft border border-t-0 border-base-300
             dark:prose-invert
             [&_.ProseMirror]:outline-none
             [&_.ProseMirror]:min-h-[380px]
@@ -367,14 +371,8 @@ const TipTapEditor = ({ value, onChange, readOnly = false }) => {
             [&_.ProseMirror_h2]:text-2xl
             [&_.ProseMirror_h3]:text-xl
             [&_.ProseMirror_p]:my-3
-            [&_.ProseMirror_p]:text-base-content/70
-            [&_.ProseMirror_p]:dark:text-base-content/70
             [&_.ProseMirror_img]:rounded-soft
-            [&_.ProseMirror_img]:shadow-soft-lg
-            [&_.ProseMirror_blockquote]:border-l-4
-            [&_.ProseMirror_blockquote]:border-primary
             [&_.ProseMirror_blockquote]:pl-4
-            [&_.ProseMirror_blockquote]:italic
             [&_.ProseMirror_:not(pre)>code]:bg-base-200
             [&_.ProseMirror_:not(pre)>code]:dark:bg-base-300
             [&_.ProseMirror_:not(pre)>code]:px-1

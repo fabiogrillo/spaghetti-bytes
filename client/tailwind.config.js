@@ -60,8 +60,10 @@ module.exports = {
         'snap': 'cubic-bezier(0.16, 1, 0.3, 1)',
       },
       maxWidth: {
-        // Reading measure for article bodies
-        'measure': '68ch',
+        // Reading measure for article bodies: ~65-70 characters at 18px.
+        // (68ch would be ~95 characters: ch is the width of "0", which is
+        // much wider than an average letter in Atkinson.)
+        'measure': '38rem',
       },
     },
   },
