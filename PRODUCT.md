@@ -29,7 +29,7 @@ A single engineer writing detailed technical posts without taking himself too se
 ## Operating Context
 
 - Readers: article pages (`/visualizer/:storyId`) with table of contents, reading progress bar and share buttons; the blog wall (`/blog`) with search and tag filters; home (`/`); Goals (`/goals`); contacts (`/contacts`, `mailto:` links only, no form); privacy and unsubscribe pages.
-- Distribution: RSS/Atom/JSON feeds, sitemap, server-rendered previews for social cards, cross-posting to Dev.to and Hashnode.
+- Distribution: sitemap, server-rendered previews for social cards, cross-posting to Dev.to and Hashnode.
 - Author: admin-only editor (TipTap) and management tables; only the author sees them.
 
 ## Capabilities and Constraints

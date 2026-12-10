@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { FaGithub, FaLinkedinIn, FaMedium } from "react-icons/fa6";
+import { FaGithub, FaLinkedinIn } from "react-icons/fa6";
 import Logo from "./Logo";
 import SupportNote, { supportEnabled } from "./SupportNote";
 
@@ -8,7 +8,6 @@ import SupportNote, { supportEnabled } from "./SupportNote";
 const ELSEWHERE = [
   { href: "https://github.com/fabiogrillo", label: "GitHub", Icon: FaGithub },
   { href: "https://www.linkedin.com/in/fabgrillo", label: "LinkedIn", Icon: FaLinkedinIn, brand: "sb-brand-linkedin" },
-  { href: "https://medium.com/@fgrillo123", label: "Medium", Icon: FaMedium },
 ];
 
 // Footer links are ink, underlined on hover: a list of red links is noise

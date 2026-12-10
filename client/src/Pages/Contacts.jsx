@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { FaGithub, FaLinkedinIn, FaMedium } from "react-icons/fa6";
+import { FaGithub, FaLinkedinIn } from "react-icons/fa6";
 import { BiCopy, BiCheck } from "react-icons/bi";
 import SEO from "../Components/SEO";
 
@@ -12,7 +12,6 @@ const EMAIL = "spaghettibytes.blog@gmail.com";
 const ELSEWHERE = [
   { href: "https://github.com/fabiogrillo", label: "GitHub", note: "Code from the posts, and the blog itself", Icon: FaGithub },
   { href: "https://www.linkedin.com/in/fabgrillo", label: "LinkedIn", note: "Work, and the occasional post", Icon: FaLinkedinIn, brand: "sb-brand-linkedin" },
-  { href: "https://medium.com/@fgrillo123", label: "Medium", note: "Older writing", Icon: FaMedium },
 ];
 
 const FAQ = [

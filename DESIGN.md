@@ -217,7 +217,7 @@ Depth is physical, not atmospheric: a hard, unblurred offset shadow in the extru
 - **Primary action**: `sb-block sb-press sb-action`, 2.75–3rem tall, Archivo bold. At most one per view.
 - **Neutral button / chip**: `sb-block sb-block-sm sb-press`; pressed state (`aria-pressed`) takes the relevant fill.
 - **Mark**: `public/logo.svg`, four slabs bottom to top green, blue, yellow, red, each nudged a couple of units sideways. Used unframed (no block around it); the wordmark beside it is Archivo 800 at 112% width.
-- **Social links**: brand marks keep their brand colour (LinkedIn #0A66C2, #70B5F9 at night); GitHub and Medium are monochrome brands and stay ink.
+- **Social links**: brand marks keep their brand colour (LinkedIn #0A66C2, #70B5F9 at night); GitHub is a monochrome brand and stays ink.
 - **Navigation**: plain Archivo links; the current page is an ink block (`aria-current="page"`). Mobile menu is a panel under the bar, not a drawer.
 - **Newsletter**: heading, one-line promise ("One email when a new post is out"), labelled email field, red Subscribe; errors appear under the field and clear on edit; success tells the reader to confirm by email.
 - **Reading progress**: a 3px ink line at the top of the viewport, `scaleX` only. Position is saved per post (`hooks/useReadingPosition.js`) and offered back as "Pick up where you left off".

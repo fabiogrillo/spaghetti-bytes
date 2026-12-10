@@ -88,7 +88,7 @@ The contact page only uses `mailto:` links; there is no contact form or chatbot 
 - `middleware/auth.js` - Session auth guards (see above)
 - `middleware/mongoSanitize.js` - Strips `$`-prefixed and dotted keys from `req.body` and from the query string (installed as the app's `query parser`)
 - `middleware/rateLimiter.js` - `apiLimiter` (100 req / 15 min on `/api/`), `authLimiter` (5 failed logins / 15 min), `newsletterLimiter` (3 / hour)
-- `middleware/cacheRoutes.js` - In-memory response cache (`utils/simpleCache.js`): RSS 1 h, story 10 min, story list 5 min. Admin endpoints `/api/admin/cache/{stats,clear}` require admin.
+- `middleware/cacheRoutes.js` - In-memory response cache (`utils/simpleCache.js`): story 10 min, story list 5 min. Admin endpoints `/api/admin/cache/{stats,clear}` require admin.
 - `middleware/validation.js` - express-validator rules for newsletter, login, pagination
 
 **Security:**
@@ -184,7 +184,7 @@ The client was migrated from Create React App to Vite. Conventions that matter:
 
 - **Proxy Configuration:** In development, client proxies `/api` to `http://localhost:5000` (configured in `client/vite.config.mjs`). Note `src/Api.js` targets `http://localhost:5000/api` directly in dev, so it does not depend on the proxy.
 - **Session Storage:** MongoDB store (connect-mongo) for session persistence.
-- **RSS Feeds:** Served at the site root, not under `/api`: `/rss.xml`, `/atom.xml`, `/feed.json`, plus `/sitemap.xml` and `/robots.txt`. They are registered directly in `server.js` and each has its own explicit entry in `vercel.json` routes; without it the SPA catch-all would swallow them.
+- **Sitemap and robots:** Served at the site root, not under `/api`: `/sitemap.xml` and `/robots.txt`. They are registered directly in `server.js` and each has its own explicit entry in `vercel.json` routes; without it the SPA catch-all would swallow them. The RSS/Atom/JSON feeds were removed in December 2026 on purpose; don't re-add them unasked.
 - **Story preview:** `GET /api/stories/:id/preview` returns server-rendered HTML for scrapers and bots. Interpolate any text field through `escapeHtml` (exported by `storyController.js`); only `story.content` (editor HTML) goes in raw.
 - **Production logs:** `vercel logs -e production --since 30m` (CLI installed in `~/.local/bin`). An Atlas `querySrv ENOTFOUND` means the free cluster paused: resume it in Atlas.
 - **File Structure:** Never move files between client/server without updating imports and the Vite/Vercel configs.
