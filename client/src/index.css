@@ -47,6 +47,9 @@
     transform: translate(2px, 2px);
   }
 
+  /* Ink fill (a selected neutral control): inverts with the theme */
+  .sb-fill-ink { --sb-block: var(--sb-ink); color: theme('colors.base-100'); }
+
   /* The action fill: the one red thing to press. White text 4.9:1 */
   .sb-action { --sb-block: #C94143; color: #FFFFFF; }
 
