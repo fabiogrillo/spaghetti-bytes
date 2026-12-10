@@ -44,7 +44,7 @@ Spaghetti Bytes is a full-stack blog that combines playful cartoon aesthetics wi
 - **Goals page** tracking personal milestones
 - **Cartoon / Night themes**, persisted in the browser
 - **Newsletter** with double opt-in and one-click unsubscribe
-- **RSS, Atom and JSON feeds**, plus an XML sitemap
+- **XML sitemap** and robots.txt
 - **Server-rendered previews** (`/api/stories/:id/preview`) for scrapers and social cards
 - **Cookie consent** banner and settings, donation button
 
@@ -171,8 +171,8 @@ Base URL: `/api` (same origin as the site). Admin routes need a logged-in sessio
 | GET | `/api/admin/cache/stats` | Admin |
 | POST | `/api/admin/cache/clear` | Admin |
 
-### Feeds & SEO (site root, not under `/api`)
-`/rss.xml`, `/atom.xml`, `/feed.json`, `/sitemap.xml`, `/robots.txt`
+### SEO (site root, not under `/api`)
+`/sitemap.xml`, `/robots.txt`
 
 ## 🔒 Security
 

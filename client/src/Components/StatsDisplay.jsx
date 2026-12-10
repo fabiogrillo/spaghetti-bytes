@@ -1,176 +1,50 @@
-// client/src/Components/StatsDisplay.js
-// Reusable statistics display component
+import { useEffect, useState } from 'react';
 
-import React, { useState, useEffect } from 'react';
-import { motion } from 'framer-motion';
-import { FaNewspaper, FaBullseye } from 'react-icons/fa';
-import api from '../Api';
+// Admin counters: posts, goals, newsletter subscribers. Each loads on its own,
+// so one failing endpoint doesn't blank the others.
 
-const StatsDisplay = ({ variant = 'grid', showAnimation = true, className = '' }) => {
-    const [stats, setStats] = useState({
-        stories: 0,
-        goals: 0,
-    });
-    const [loading, setLoading] = useState(true);
+const load = async (url) => {
+  const response = await fetch(url, { credentials: 'include' });
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  return response.json();
+};
 
-    useEffect(() => {
-        fetchStats();
-    }, []);
+const Tile = ({ label, value, detail, state }) => (
+  <div className="sb-block p-5">
+    <p className="text-sm font-bold" style={{ color: 'var(--sb-muted)' }}>{label}</p>
+    <p className="tnum font-display font-extrabold text-4xl mt-1 min-h-[2.5rem]">
+      {state === 'loading' && <span className="sr-only">Loading</span>}
+      {state === 'error' ? <span className="text-base font-bold" style={{ color: 'var(--sb-link)' }}>Couldn&rsquo;t load</span> : value}
+    </p>
+    {detail && state === 'ready' && <p className="tnum text-sm mt-1" style={{ color: 'var(--sb-muted)' }}>{detail}</p>}
+  </div>
+);
 
-    const fetchStats = async () => {
-        try {
-            const response = await api.get('/analytics/quick-stats');
-            setStats(response.data);
-        } catch (error) {
-            console.error('Error fetching stats:', error);
-            // Fallback to default values if API fails
-            setStats({
-                stories: 0,
-                goals: 0,
-            });
-        } finally {
-            setLoading(false);
-        }
-    };
+const StatsDisplay = ({ className = '' }) => {
+  const [quick, setQuick] = useState({ state: 'loading' });
+  const [subs, setSubs] = useState({ state: 'loading' });
 
-    const statItems = [
-        {
-            label: "Total Stories",
-            value: stats.stories,
-            icon: <FaNewspaper />,
-            color: "text-accent",
-            bgGradient: "from-accent to-orange-600",
-            emoji: "📚"
-        },
-        {
-            label: "Goals",
-            value: stats.goals,
-            icon: <FaBullseye />,
-            color: "text-warning",
-            bgGradient: "from-warning to-yellow-600",
-            emoji: "🎯"
-        }
-    ];
+  useEffect(() => {
+    load('/api/analytics/quick-stats')
+      .then((data) => setQuick({ state: 'ready', data }))
+      .catch(() => setQuick({ state: 'error' }));
+    load('/api/newsletter/stats')
+      .then((data) => setSubs({ state: 'ready', data }))
+      .catch(() => setSubs({ state: 'error' }));
+  }, []);
 
-    const formatNumber = (num) => {
-        if (num === undefined || num === null) return '0';
-        if (num >= 1000) {
-            return `${(num / 1000).toFixed(1)}k`;
-        }
-        return num.toString();
-    };
-
-    const containerVariants = {
-        hidden: { opacity: 0 },
-        visible: {
-            opacity: 1,
-            transition: {
-                staggerChildren: 0.1
-            }
-        }
-    };
-
-    const itemVariants = {
-        hidden: { y: 20, opacity: 0 },
-        visible: {
-            y: 0,
-            opacity: 1,
-            transition: {
-                type: "spring",
-                stiffness: 100
-            }
-        }
-    };
-
-    if (loading) {
-        return (
-            <div className={`grid grid-cols-1 md:grid-cols-2 gap-4 ${className}`}>
-                {[1, 2].map((i) => (
-                    <div key={i} className="bg-gray-200 dark:bg-gray-700 rounded-soft h-24 animate-pulse" />
-                ))}
-            </div>
-        );
-    }
-
-    // Grid variant (for Manager and Home pages)
-    if (variant === 'grid') {
-        return (
-            <motion.div
-                variants={containerVariants}
-                initial={showAnimation ? "hidden" : "visible"}
-                animate="visible"
-                className={`grid grid-cols-1 md:grid-cols-2 gap-4 ${className}`}
-            >
-                {statItems.map((stat, index) => (
-                    <motion.div
-                        key={index}
-                        variants={itemVariants}
-                        whileHover={{ scale: 1.05, y: -5 }}
-                        className="bg-white dark:bg-gray-800 rounded-soft shadow-soft-lg p-4 text-center 
-                                 border border-base-300/10 hover:shadow-soft-hover transition-all duration-300"
-                    >
-                        <div className={`text-3xl ${stat.color} mb-2`}>{stat.icon}</div>
-                        <div className="text-2xl font-bold text-white">{formatNumber(stat.value)}</div>
-                        <div className="text-sm dark:text-white">{stat.label}</div>
-                    </motion.div>
-                ))}
-            </motion.div>
-        );
-    }
-
-    // Horizontal variant (for landing page hero section)
-    if (variant === 'horizontal') {
-        return (
-            <motion.div
-                variants={containerVariants}
-                initial={showAnimation ? "hidden" : "visible"}
-                animate="visible"
-                className={`flex flex-wrap justify-center gap-6 ${className}`}
-            >
-                {statItems.map((stat, index) => (
-                    <motion.div
-                        key={index}
-                        variants={itemVariants}
-                        whileHover={{ scale: 1.1 }}
-                        className="flex flex-col items-center"
-                    >
-                        <motion.div
-                            className={`bg-gradient-to-br ${stat.bgGradient} p-4 rounded-full shadow-lg mb-2`}
-                            whileHover={{ rotate: 360 }}
-                            transition={{ duration: 0.5 }}
-                        >
-                            <span className="text-white text-2xl">{stat.icon}</span>
-                        </motion.div>
-                        <div className="text-center">
-                            <div className="text-3xl font-bold text-gray-800 dark:text-gray-500">
-                                {formatNumber(stat.value)}
-                            </div>
-                            <div className="text-sm text-gray-600 dark:text-gray-400">{stat.label}</div>
-                        </div>
-                    </motion.div>
-                ))}
-            </motion.div>
-        );
-    }
-
-    // Compact variant (for navbar or small spaces)
-    if (variant === 'compact') {
-        return (
-            <div className={`flex items-center gap-4 ${className}`}>
-                {statItems.map((stat, index) => (
-                    <div key={index} className="flex items-center gap-2">
-                        <span className={`${stat.color} text-xl`}>{stat.emoji}</span>
-                        <div className="flex flex-col">
-                            <span className="text-xs text-gray-500">{stat.label}</span>
-                            <span className="font-bold">{formatNumber(stat.value)}</span>
-                        </div>
-                    </div>
-                ))}
-            </div>
-        );
-    }
-
-    return null;
+  return (
+    <div className={`grid gap-5 sm:grid-cols-3 ${className}`}>
+      <Tile label="Posts" value={quick.data?.stories ?? ''} state={quick.state} />
+      <Tile label="Goals" value={quick.data?.goals ?? ''} state={quick.state} />
+      <Tile
+        label="Newsletter subscribers"
+        value={subs.data?.active ?? ''}
+        state={subs.state}
+        detail={subs.data && `${subs.data.pending} waiting to confirm · ${subs.data.growth?.thisMonth ?? 0} new this month`}
+      />
+    </div>
+  );
 };
 
 export default StatsDisplay;

@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-Spaghetti Bytes is a full-stack blog platform built with React (Vite), Express 5, and MongoDB. It has a cartoon-themed design system, a TipTap rich-text editor for posts, goals tracking, a newsletter with double opt-in, cross-posting to Dev.to/Hashnode, and admin pages for managing content.
+Spaghetti Bytes is a full-stack blog platform built with React (Vite), Express 5, and MongoDB. It has a building-block design system (see `DESIGN.md`), a TipTap rich-text editor for posts, goals tracking, a newsletter with double opt-in, cross-posting to Dev.to/Hashnode, and admin pages for managing content.
 
 ## Development Commands
 
@@ -61,10 +61,12 @@ Client (React + Vite) and server (Express) are separate npm packages under a com
 
 **Key Components:**
 - `ImprovedNavbar.jsx` - Main navigation with auth state and theme toggle
-- `TipTapEditor.jsx` - Rich text editor with syntax highlighting and image insertion
-- `Wall.jsx` / `ImprovedStoryCard.jsx` - Story list
-- `NewsletterWidget.jsx` - Newsletter signup
-- `StatsDisplay.jsx` - Story/goal counters from `/api/analytics/quick-stats`
+- `TipTapEditor.jsx` - Rich text editor with syntax highlighting and image insertion with alt text (select an image to edit its alt). Edit mode uses the article typography from `utils/article.js`; read-only mode adds no styles: the page owns typography
+- `PostBlock.jsx` - A post as a block (topic colour, spec line, reading position); used by Home, Blog and related posts
+- `NewsletterWidget.jsx` - Newsletter signup; `SupportNote.jsx` - PayPal support link (hidden unless `VITE_PAYPAL_USERNAME` is set)
+- `CookieBanner.jsx` / `CookieSettings.jsx` - Consent; Google Analytics loads only after consent (`utils/consent.js`)
+- `StatsDisplay.jsx` - Post, goal and newsletter-subscriber counters for the admin dashboard (`/api/analytics/quick-stats`, `/api/newsletter/stats`)
+- `utils/topics.js` maps free-text tags to three topic families; `utils/format.js` holds the one date format and post numbering
 
 **API calls:** most pages call `fetch('/api/...')` directly; `src/Api.js` is an axios instance (dynamic baseURL, credentials included, 401 interceptor) used by a few components.
 
@@ -86,7 +88,7 @@ The contact page only uses `mailto:` links; there is no contact form or chatbot 
 - `middleware/auth.js` - Session auth guards (see above)
 - `middleware/mongoSanitize.js` - Strips `$`-prefixed and dotted keys from `req.body` and from the query string (installed as the app's `query parser`)
 - `middleware/rateLimiter.js` - `apiLimiter` (100 req / 15 min on `/api/`), `authLimiter` (5 failed logins / 15 min), `newsletterLimiter` (3 / hour)
-- `middleware/cacheRoutes.js` - In-memory response cache (`utils/simpleCache.js`): RSS 1 h, story 10 min, story list 5 min. Admin endpoints `/api/admin/cache/{stats,clear}` require admin.
+- `middleware/cacheRoutes.js` - In-memory response cache (`utils/simpleCache.js`): story 10 min, story list 5 min. Admin endpoints `/api/admin/cache/{stats,clear}` require admin.
 - `middleware/validation.js` - express-validator rules for newsletter, login, pagination
 
 **Security:**
@@ -133,12 +135,13 @@ NODE_ENV                # "production" on Vercel
 
 ## Theme System
 
-Two themes implemented with Tailwind + DaisyUI:
-- **Cartoon Mode** (light) - Playful with bright colors, cartoon shadows
-- **Night Mode** (dark) - Dark theme with high contrast
-- Theme persisted in localStorage
-- Custom Tailwind utilities: `.shadow-cartoon`, `.rounded-cartoon`
-- Theme colors: purple (#A855F7), blue (#3B82F6), green (#10B981), pink (#EC4899)
+The visual system is documented in `DESIGN.md` (tokens, rules, components). In short:
+- Tailwind + DaisyUI with two themes, `light` (putty) and `dark` (charcoal), selected by `data-theme` on `<html>`. An inline script in `index.html` applies the saved or system theme before first paint.
+- Building blocks: `.sb-block` (ink outline + hard 4px extrusion), `.sb-press` (pressable), fills `.sb-action` (red, actions only), `.sb-topic-yellow|blue|green` (topic families), `.sb-fill-ink`. Defined in `client/src/index.css`.
+- Colour vars `--sb-ink`, `--sb-muted`, `--sb-link`, `--sb-outline`, `--sb-extrude` switch per theme; use them instead of `text-base-content/70`-style opacity.
+- Fonts are self-hosted via Fontsource: Archivo (display), Atkinson Hyperlegible Next (body), JetBrains Mono (code).
+- Reading text is capped at `max-w-measure` (38rem). Numbers use tabular figures (`.tnum`). Red is for actions only.
+- Admin pages use the same blocks plus the form parts `.sb-input`, `.sb-label`, `.sb-hint`, `.sb-error-text` and `.sb-btn` (button geometry; add `sb-block sb-press` and a fill). Modals go through `Components/Dialog.jsx` (native `<dialog>`); destructive actions confirm with `useConfirm()` from `ConfirmDialog.jsx`; feedback goes through `useToast()`.
 
 ## Performance
 
@@ -181,7 +184,7 @@ The client was migrated from Create React App to Vite. Conventions that matter:
 
 - **Proxy Configuration:** In development, client proxies `/api` to `http://localhost:5000` (configured in `client/vite.config.mjs`). Note `src/Api.js` targets `http://localhost:5000/api` directly in dev, so it does not depend on the proxy.
 - **Session Storage:** MongoDB store (connect-mongo) for session persistence.
-- **RSS Feeds:** Served at the site root, not under `/api`: `/rss.xml`, `/atom.xml`, `/feed.json`, plus `/sitemap.xml` and `/robots.txt`. They are registered directly in `server.js` and each has its own explicit entry in `vercel.json` routes; without it the SPA catch-all would swallow them.
+- **Sitemap and robots:** Served at the site root, not under `/api`: `/sitemap.xml` and `/robots.txt`. They are registered directly in `server.js` and each has its own explicit entry in `vercel.json` routes; without it the SPA catch-all would swallow them. The RSS/Atom/JSON feeds were removed in December 2026 on purpose; don't re-add them unasked.
 - **Story preview:** `GET /api/stories/:id/preview` returns server-rendered HTML for scrapers and bots. Interpolate any text field through `escapeHtml` (exported by `storyController.js`); only `story.content` (editor HTML) goes in raw.
 - **Production logs:** `vercel logs -e production --since 30m` (CLI installed in `~/.local/bin`). An Atlas `querySrv ENOTFOUND` means the free cluster paused: resume it in Atlas.
 - **File Structure:** Never move files between client/server without updating imports and the Vite/Vercel configs.

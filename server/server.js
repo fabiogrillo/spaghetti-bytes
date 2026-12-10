@@ -39,7 +39,6 @@ const { mongoSanitize, parseQuery } = require("./middleware/mongoSanitize");
 
 // Cache middleware
 const {
-  cacheRSS,
   cacheStory,
   cacheWall,
   cacheAnalytics,
@@ -264,11 +263,6 @@ app.get("/api/auth/check", (req, res) => {
 // ====================================
 // API ROUTES WITH CACHING
 // ====================================
-
-// RSS feeds with caching
-app.get("/rss.xml", cacheRSS, require("./controllers/rssController").generateRSSFeed);
-app.get("/atom.xml", cacheRSS, require("./controllers/rssController").generateAtomFeed);
-app.get("/feed.json", cacheRSS, require("./controllers/rssController").generateJSONFeed);
 
 // Stories with caching
 app.get("/api/stories", cacheWall, (req, res, next) => {

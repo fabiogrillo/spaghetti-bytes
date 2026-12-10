@@ -1,146 +1,54 @@
-import React, { useState } from 'react';
-import { motion } from 'framer-motion';
-import {
-    FaTwitter,
-    FaLinkedin,
-    FaFacebook,
-    FaWhatsapp,
-    FaReddit,
-    FaTelegram,
-    FaEnvelope,
-    FaLink,
-    FaShare
-} from 'react-icons/fa';
+import { useState } from 'react';
+import { FaLinkedinIn, FaXTwitter, FaLink, FaCheck } from 'react-icons/fa6';
 
-const ShareButtons = ({ url, title, summary }) => {
-    const [showAll, setShowAll] = useState(false);
-    const [copied, setCopied] = useState(false);
+// Three ways to pass a post on: the two networks developers actually use for
+// it, and the link itself. Real links (new tab), not popup windows.
+const ShareButtons = ({ url, title }) => {
+  const [copied, setCopied] = useState(false);
+  const encodedUrl = encodeURIComponent(url);
+  const encodedTitle = encodeURIComponent(title);
 
-    // URL encoding per condivisione
-    const encodedUrl = encodeURIComponent(url);
-    const encodedTitle = encodeURIComponent(title);
-    const encodedSummary = encodeURIComponent(summary);
+  const copyLink = async () => {
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // Clipboard blocked: leave the button as is, the URL bar still works
+    }
+  };
 
-    const shareLinks = {
-        twitter: `https://twitter.com/intent/tweet?url=${encodedUrl}&text=${encodedTitle}`,
-        linkedin: `https://www.linkedin.com/sharing/share-offsite/?url=${encodedUrl}`,
-        facebook: `https://www.facebook.com/sharer/sharer.php?u=${encodedUrl}`,
-        whatsapp: `https://wa.me/?text=${encodedTitle}%20${encodedUrl}`,
-        reddit: `https://reddit.com/submit?url=${encodedUrl}&title=${encodedTitle}`,
-        telegram: `https://t.me/share/url?url=${encodedUrl}&text=${encodedTitle}`,
-        email: `mailto:?subject=${encodedTitle}&body=${encodedSummary}%20${encodedUrl}`
-    };
+  const square = 'sb-block sb-block-sm sb-press inline-flex items-center justify-center w-10 h-10';
 
-    const primaryShares = [
-        { name: 'Twitter', icon: FaTwitter, link: shareLinks.twitter, color: 'hover:bg-blue-400' },
-        { name: 'LinkedIn', icon: FaLinkedin, link: shareLinks.linkedin, color: 'hover:bg-blue-600' },
-        { name: 'WhatsApp', icon: FaWhatsapp, link: shareLinks.whatsapp, color: 'hover:bg-green-500' }
-    ];
-
-    const secondaryShares = [
-        { name: 'Facebook', icon: FaFacebook, link: shareLinks.facebook, color: 'hover:bg-blue-700' },
-        { name: 'Reddit', icon: FaReddit, link: shareLinks.reddit, color: 'hover:bg-orange-500' },
-        { name: 'Telegram', icon: FaTelegram, link: shareLinks.telegram, color: 'hover:bg-blue-500' },
-        { name: 'Email', icon: FaEnvelope, link: shareLinks.email, color: 'hover:bg-gray-600' }
-    ];
-
-    const copyToClipboard = async () => {
-        try {
-            await navigator.clipboard.writeText(url);
-            setCopied(true);
-            setTimeout(() => setCopied(false), 2000);
-        } catch (err) {
-            console.error('Failed to copy:', err);
-        }
-    };
-
-    const handleShare = (link) => {
-        window.open(link, '_blank', 'width=600,height=400');
-    };
-
-    return (
-        <div className="flex flex-wrap items-center gap-2">
-            <span className="text-sm font-semibold flex items-center gap-2">
-                <FaShare className="text-error" />
-                Share:
-            </span>
-
-            {/* Primary share buttons */}
-            {primaryShares.map((share) => {
-                const Icon = share.icon;
-                return (
-                    <motion.button
-                        key={share.name}
-                        whileHover={{ scale: 1.1 }}
-                        whileTap={{ scale: 0.95 }}
-                        onClick={() => handleShare(share.link)}
-                        className={`btn btn-circle btn-sm dark:bg-gray ${share.color} hover:text-white transition-colors`}
-                        aria-label={`Share on ${share.name}`}
-                    >
-                        <Icon size={16} />
-                    </motion.button>
-                );
-            })}
-
-            {/* Show more button */}
-            {!showAll && (
-                <motion.button
-                    whileHover={{ scale: 1.1 }}
-                    whileTap={{ scale: 0.95 }}
-                    onClick={() => setShowAll(true)}
-                    className="btn btn-sm btn-ghost rounded-soft"
-                >
-                    More...
-                </motion.button>
-            )}
-
-            {/* Secondary share buttons */}
-            {showAll && (
-                <>
-                    {secondaryShares.map((share) => {
-                        const Icon = share.icon;
-                        return (
-                            <motion.button
-                                key={share.name}
-                                initial={{ scale: 0 }}
-                                animate={{ scale: 1 }}
-                                whileHover={{ scale: 1.1 }}
-                                whileTap={{ scale: 0.95 }}
-                                onClick={() => handleShare(share.link)}
-                                className={`btn btn-circle btn-sm dark:bg-gray ${share.color} hover:text-white transition-colors`}
-                                aria-label={`Share on ${share.name}`}
-                            >
-                                <Icon size={16} />
-                            </motion.button>
-                        );
-                    })}
-                </>
-            )}
-
-            {/* Copy link button */}
-            <motion.button
-                whileHover={{ scale: 1.1 }}
-                whileTap={{ scale: 0.95 }}
-                onClick={copyToClipboard}
-                className="btn btn-circle btn-sm dark:bg-gray hover:bg-secondary hover:text-white transition-colors"
-                aria-label="Copy link"
-            >
-                <FaLink size={16} />
-            </motion.button>
-
-            {/* Copied notification */}
-            {copied && (
-                <motion.span
-                    initial={{ opacity: 0, x: -10 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    exit={{ opacity: 0 }}
-                    className="text-xs text-success font-semibold"
-                >
-                    Copied!
-                </motion.span>
-            )}
-        </div>
-    );
+  return (
+    <div className="flex items-center gap-3">
+      <span className="font-display font-bold mr-1">Share</span>
+      <a
+        className={square}
+        href={`https://www.linkedin.com/sharing/share-offsite/?url=${encodedUrl}`}
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label="Share on LinkedIn"
+      >
+        <FaLinkedinIn aria-hidden="true" className="sb-brand-linkedin" />
+      </a>
+      <a
+        className={square}
+        href={`https://x.com/intent/post?url=${encodedUrl}&text=${encodedTitle}`}
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label="Share on X"
+      >
+        <FaXTwitter aria-hidden="true" />
+      </a>
+      <button type="button" className={square} onClick={copyLink} aria-label="Copy link to this post">
+        {copied ? <FaCheck aria-hidden="true" /> : <FaLink aria-hidden="true" />}
+      </button>
+      <span role="status" className="text-sm font-bold" style={{ color: 'var(--sb-muted)' }}>
+        {copied ? 'Link copied' : ''}
+      </span>
+    </div>
+  );
 };
 
 export default ShareButtons;

@@ -7,12 +7,6 @@ const { requireAuth, requireAdmin } = require('./auth');
  * Cache middleware for different route types
  */
 
-// Cache RSS feeds for 1 hour
-const cacheRSS = cache.middleware({
-    ttl: 3600,
-    keyGenerator: (req) => `rss:${req.originalUrl}`
-});
-
 // Cache stories for 10 minutes
 const cacheStory = (req, res, next) => {
     // Don't cache for authenticated users (admin)
@@ -52,7 +46,6 @@ const cacheGoals = cache.middleware({
 const invalidateStoryCache = (storyId) => {
     cache.clear(`story:${storyId}`);
     cache.clear('wall:');
-    cache.clear('rss:');
 };
 
 // Invalidate analytics cache
@@ -89,7 +82,6 @@ const cacheAdminRoutes = (app) => {
 
 module.exports = {
     cache,
-    cacheRSS,
     cacheStory,
     cacheWall,
     cacheAnalytics,

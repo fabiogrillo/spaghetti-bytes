@@ -1,7 +1,7 @@
 const Story = require('../models/Story');
 const Goal = require('../models/Goal');
 
-const SITE_URL = process.env.FRONTEND_URL || 'https://spaghettibytes.blog';
+const SITE_URL = process.env.FRONTEND_URL || 'https://www.spaghettibytes.blog';
 
 // Generate XML Sitemap
 exports.generateSitemap = async (req, res) => {

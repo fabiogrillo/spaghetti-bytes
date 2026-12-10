@@ -1,9 +1,10 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { motion } from "framer-motion";
 import { doLogin } from "../Api";
-import { BiLockAlt, BiUser, BiLogIn } from "react-icons/bi";
+import SEO from "../Components/SEO";
 
+// Admin login. One person uses it; it should be quick and say plainly what
+// went wrong.
 const Login = ({ setAuthenticated, setUsername }) => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -22,111 +23,67 @@ const Login = ({ setAuthenticated, setUsername }) => {
       setUsername(data.username);
       navigate("/manager");
     } catch (err) {
-      setError("Invalid credentials. Please try again!");
+      setError(
+        /too many/i.test(err?.message || "")
+          ? "Too many attempts. Wait 15 minutes and try again."
+          : "Wrong email or password."
+      );
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="container mx-auto p-4 md:p-8 min-h-[80vh] flex items-center justify-center">
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="w-full max-w-md"
-      >
-        <motion.div
-          initial={{ opacity: 0, scale: 0.95 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ delay: 0.2 }}
-          className="bg-white dark:bg-gray-800 p-8 rounded-soft shadow-soft-lg border border-base-300"
-        >
-          <div className="text-center mb-8">
-            <motion.div
-              className="inline-block mb-4"
-              whileHover={{ scale: 1.05 }}
-            >
-              <span className="badge badge-lg bg-error text-white shadow-soft px-6 py-3">
-                Chef's Login
-              </span>
-            </motion.div>
-            
-            <h2 className="text-3xl font-bold mb-2 text-gray-900 dark:text-white">Welcome Back!</h2>
-            <p className="text-gray-600 dark:text-gray-400">
-              Time to cook up some amazing content 🍝
-            </p>
+    <div className="px-5 md:px-8 pt-12 md:pt-20 pb-24">
+      <SEO title="Admin login" description="Admin area." />
+      <div className="mx-auto max-w-md">
+        <h1 className="font-display font-extrabold text-4xl leading-tight" style={{ fontStretch: "108%" }}>
+          Admin login
+        </h1>
+        <p className="mt-3" style={{ color: "var(--sb-muted)" }}>
+          For the person who writes here. Readers don&rsquo;t need an account.
+        </p>
+
+        <form onSubmit={handleLogin} className="sb-block p-6 mt-8 space-y-5">
+          <div>
+            <label htmlFor="login-email" className="sb-label">Email</label>
+            <input
+              id="login-email"
+              type="email"
+              autoComplete="username"
+              className="sb-input"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              aria-invalid={Boolean(error)}
+              aria-describedby={error ? "login-error" : undefined}
+              required
+            />
           </div>
 
-          <form onSubmit={handleLogin} className="space-y-6">
-            <div className="form-control">
-              <label className="label">
-                <span className="label-text font-semibold flex items-center gap-2 text-gray-900 dark:text-white">
-                  <BiUser className="text-primary" />
-                  Email Address
-                </span>
-              </label>
-              <input
-                type="email"
-                className="input input-bordered w-full rounded-soft shadow-soft focus:shadow-soft-lg transition-all"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="chef@spaghettibytes.com"
-                required
-              />
-            </div>
+          <div>
+            <label htmlFor="login-password" className="sb-label">Password</label>
+            <input
+              id="login-password"
+              type="password"
+              autoComplete="current-password"
+              className="sb-input"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              aria-invalid={Boolean(error)}
+              aria-describedby={error ? "login-error" : undefined}
+              required
+            />
+          </div>
 
-            <div className="form-control">
-              <label className="label">
-                <span className="label-text font-semibold flex items-center gap-2 text-gray-900 dark:text-white">
-                  <BiLockAlt className="text-secondary" />
-                  Password
-                </span>
-              </label>
-              <input
-                type="password"
-                className="input input-bordered w-full rounded-soft shadow-soft focus:shadow-soft-lg transition-all"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••"
-                required
-              />
-            </div>
+          {error && (
+            <p id="login-error" role="alert" className="sb-error-text">{error}</p>
+          )}
 
-            {error && (
-              <motion.div
-                initial={{ opacity: 0, y: -10 }}
-                animate={{ opacity: 1, y: 0 }}
-                className="alert alert-error rounded-soft shadow-soft"
-              >
-                <span>{error}</span>
-              </motion.div>
-            )}
-
-            <motion.button
-              whileHover={{ scale: 1.02 }}
-              whileTap={{ scale: 0.98 }}
-              className="btn btn-primary w-full rounded-soft shadow-soft-lg hover:shadow-soft-hover btn-lg"
-              type="submit"
-              disabled={loading}
-            >
-              {loading ? (
-                <span className="loading loading-spinner"></span>
-              ) : (
-                <>
-                  <BiLogIn size={24} />
-                  Sign In to Kitchen
-                </>
-              )}
-            </motion.button>
-          </form>
-
-          <div className="divider my-6 text-white">OR</div>
-
-          <p className="text-center text-sm text-gray-600 dark:text-gray-400">
-            Not a chef yet? Contact me to get your apron!
-          </p>
-        </motion.div>
-      </motion.div>
+          <button type="submit" disabled={loading} className="sb-block sb-press sb-action sb-btn w-full">
+            {loading ? "Logging in…" : "Log in"}
+          </button>
+        </form>
+      </div>
     </div>
   );
 };

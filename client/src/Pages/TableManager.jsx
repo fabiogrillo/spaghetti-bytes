@@ -1,210 +1,181 @@
-import React, { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { BsArrowLeft } from "react-icons/bs";
+import { useEffect, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { BiArrowBack, BiPencil, BiCheck } from "react-icons/bi";
 import { SiDevdotto, SiHashnode } from "react-icons/si";
 import ResponsiveTable from "../Components/ResponsiveTable";
-import { motion } from "framer-motion";
+import LoadingSpinner from "../Components/LoadingSpinner";
+import { useConfirm } from "../Components/ConfirmDialog";
+import { useToast } from "../Components/ToastProvider";
+import SEO from "../Components/SEO";
+import { formatDate, isoDate } from "../utils/format";
+
+const PLATFORMS = {
+  devto: { label: "Dev.to", Icon: SiDevdotto, flag: "sharedOnDevTo" },
+  hashnode: { label: "Hashnode", Icon: SiHashnode, flag: "sharedOnHashnode" },
+};
 
 const TableManager = () => {
   const [stories, setStories] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [crosspostLoading, setCrosspostLoading] = useState({}); // { [storyId-platform]: true }
+  const [status, setStatus] = useState("loading"); // loading | ready | error
+  const [crosspostLoading, setCrosspostLoading] = useState({}); // { "id-platform": true }
+  const [confirmDialog, confirm] = useConfirm();
+  const toast = useToast();
   const navigate = useNavigate();
+
+  const fetchStories = async () => {
+    try {
+      const response = await fetch("/api/stories?limit=100");
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const data = await response.json();
+      setStories(data.stories || []);
+      setStatus("ready");
+    } catch (error) {
+      console.error("Error fetching stories:", error);
+      setStatus("error");
+    }
+  };
 
   useEffect(() => {
     fetchStories();
   }, []);
 
-  const fetchStories = async () => {
-    try {
-      setLoading(true);
-      const response = await fetch("/api/stories");
-      const data = await response.json();
-      const storiesArray = data.stories || [];
-      setStories(storiesArray);
-    } catch (error) {
-      console.error("Error fetching stories:", error);
-    } finally {
-      setLoading(false);
-    }
-  };
-
   const deleteStory = async (id) => {
-    if (!window.confirm("Are you sure you want to delete this story?")) return;
-    
+    const story = stories.find((s) => s._id === id);
+    const ok = await confirm({
+      title: "Delete this post?",
+      body: `“${story?.title}” will be removed from the blog. This can't be undone.`,
+      action: "Delete post",
+    });
+    if (!ok) return;
     try {
-      const response = await fetch(`/api/stories/${id}`, {
-        method: "DELETE",
-      });
-      if (response.ok) {
-        setStories(stories.filter((story) => story._id !== id));
-      } else {
-        console.error("Error deleting story");
-      }
+      const response = await fetch(`/api/stories/${id}`, { method: "DELETE", credentials: "include" });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      setStories((prev) => prev.filter((s) => s._id !== id));
+      toast.success("Post deleted.");
     } catch (error) {
       console.error("Error deleting story:", error);
+      toast.error("The post wasn't deleted. Check your session and try again.");
     }
   };
 
-  const editStory = (id) => {
-    navigate(`/story-publisher/${id}`);
-  };
-
-  const handleCrosspost = async (storyId, platforms) => {
-    const key = `${storyId}-${platforms.join(',')}`;
+  const handleCrosspost = async (storyId, platform) => {
+    const key = `${storyId}-${platform}`;
     setCrosspostLoading((prev) => ({ ...prev, [key]: true }));
     try {
       const res = await fetch(`/api/stories/${storyId}/crosspost`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify({ platforms }),
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ platforms: [platform] }),
       });
-      if (res.ok) {
-        await fetchStories();
-      } else {
-        console.error('Crosspost failed', await res.text());
-      }
+      if (!res.ok) throw new Error(await res.text());
+      await fetchStories();
+      toast.success(`Published on ${PLATFORMS[platform].label}.`);
     } catch (err) {
-      console.error('Crosspost error:', err);
+      console.error("Crosspost error:", err);
+      toast.error(`Cross-posting to ${PLATFORMS[platform].label} failed. Is the API key set?`);
     } finally {
       setCrosspostLoading((prev) => ({ ...prev, [key]: false }));
     }
   };
 
-  // Define columns for ResponsiveTable
-  const storyColumns = [
-    { 
-      key: "title", 
-      label: "Title",
+  const columns = [
+    {
+      key: "title",
+      label: "Post",
+      className: "max-w-md",
       render: (story) => (
-        <span className="font-semibold">{story.title}</span>
-      )
-    },
-    { 
-      key: "summary", 
-      label: "Summary", 
-      render: (story) => (
-        <span className="text-sm text-gray-600">
-          {story.summary.length > 60 
-            ? `${story.summary.slice(0, 60)}...` 
-            : story.summary}
-        </span>
-      )
+        <>
+          <Link to={`/visualizer/${story._id}`} className="font-bold hover:underline underline-offset-4">{story.title}</Link>
+          <p className="text-sm mt-1 line-clamp-2" style={{ color: "var(--sb-muted)" }}>{story.summary}</p>
+        </>
+      ),
     },
     {
       key: "tags",
       label: "Tags",
       render: (story) => (
-        <div className="flex flex-wrap gap-1">
-          {story.tags.slice(0, 3).map(tag => (
-            <span key={tag} className="badge badge-sm bg-primary text-white">
-              {tag}
-            </span>
-          ))}
-          {story.tags.length > 3 && (
-            <span className="text-xs text-gray-500">+{story.tags.length - 3}</span>
-          )}
-        </div>
-      )
+        <span className="text-sm">
+          {story.tags.slice(0, 3).join(", ")}
+          {story.tags.length > 3 && <span style={{ color: "var(--sb-muted)" }}> +{story.tags.length - 3}</span>}
+        </span>
+      ),
     },
     {
       key: "createdAt",
-      label: "Created",
-      render: (story) => (
-        <span className="text-sm">
-          {new Date(story.createdAt).toLocaleDateString()}
-        </span>
-      )
+      label: "Published",
+      render: (story) => <time className="tnum text-sm whitespace-nowrap" dateTime={isoDate(story.createdAt)}>{formatDate(story.createdAt)}</time>,
     },
     {
       key: "crosspost",
       label: "Cross-post",
       render: (story) => (
-        <div className="flex flex-col gap-1.5">
-          {story.sharedOnDevTo ? (
-            <span className="badge badge-success badge-sm gap-1"><SiDevdotto /> Dev.to</span>
-          ) : (
-            <motion.button
-              whileHover={{ scale: 1.05 }}
-              whileTap={{ scale: 0.95 }}
-              onClick={() => handleCrosspost(story._id, ['devto'])}
-              disabled={crosspostLoading[`${story._id}-devto`]}
-              className="btn btn-xs gap-1 btn-outline hover:bg-black hover:text-white hover:border-black"
-            >
-              {crosspostLoading[`${story._id}-devto`]
-                ? <span className="loading loading-spinner loading-xs" />
-                : <><SiDevdotto /> Dev.to</>}
-            </motion.button>
-          )}
-          {story.sharedOnHashnode ? (
-            <span className="badge badge-success badge-sm gap-1"><SiHashnode /> Hashnode</span>
-          ) : (
-            <motion.button
-              whileHover={{ scale: 1.05 }}
-              whileTap={{ scale: 0.95 }}
-              onClick={() => handleCrosspost(story._id, ['hashnode'])}
-              disabled={crosspostLoading[`${story._id}-hashnode`]}
-              className="btn btn-xs gap-1 btn-outline hover:bg-blue-600 hover:text-white hover:border-blue-600"
-            >
-              {crosspostLoading[`${story._id}-hashnode`]
-                ? <span className="loading loading-spinner loading-xs" />
-                : <><SiHashnode /> Hashnode</>}
-            </motion.button>
+        <div className="flex flex-col items-start gap-2">
+          {Object.entries(PLATFORMS).map(([platform, { label, Icon, flag }]) =>
+            story[flag] ? (
+              <span key={platform} className="inline-flex items-center gap-1.5 text-sm font-bold">
+                <BiCheck aria-hidden="true" /> {label}
+              </span>
+            ) : (
+              <button
+                key={platform}
+                type="button"
+                onClick={() => handleCrosspost(story._id, platform)}
+                disabled={crosspostLoading[`${story._id}-${platform}`]}
+                className="sb-block sb-block-sm sb-press sb-btn sb-btn-sm"
+              >
+                <Icon aria-hidden="true" />
+                {crosspostLoading[`${story._id}-${platform}`] ? "Publishing…" : label}
+              </button>
+            )
           )}
         </div>
-      )
-    }
+      ),
+    },
   ];
 
   return (
-    <div className="container mx-auto p-4 md:p-8">
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="flex flex-col items-center text-center space-y-8"
-      >
-        <div>
-          <h1 className="text-3xl md:text-4xl font-bold mb-4">Story Manager</h1>
-          <p className="py-2 md:text-base max-w-3xl mx-auto">
-            Here you can do anything you want with the stories you've written.
-            Do you want to change something? Do you want to delete them because
-            you don't like them anymore? Or do you simply want to see how many
-            you have written and when? Whatever you want to do, here you have
-            full control over all your stories. Enjoy!
-          </p>
+    <div className="px-5 md:px-8 pt-10 md:pt-14 pb-24">
+      <SEO title="Manage posts" description="Admin: manage posts." />
+      <div className="mx-auto max-w-6xl">
+        <Link to="/manager" className="sb-link font-bold text-sm inline-flex items-center gap-1.5">
+          <BiArrowBack aria-hidden="true" /> Dashboard
+        </Link>
+        <div className="flex flex-wrap items-end justify-between gap-6 mt-6">
+          <h1 className="font-display font-extrabold text-4xl md:text-5xl leading-tight" style={{ fontStretch: "108%" }}>
+            Posts
+            {status === "ready" && <span className="tnum font-bold text-2xl ml-3" style={{ color: "var(--sb-muted)" }}>{stories.length}</span>}
+          </h1>
+          <button type="button" onClick={() => navigate("/editor")} className="sb-block sb-press sb-action sb-btn">
+            <BiPencil aria-hidden="true" size={18} /> Write a new post
+          </button>
         </div>
 
-        {loading ? (
-          <div className="flex flex-col items-center mt-20">
-            <span className="loading loading-infinity loading-lg text-error"></span>
-            <p className="mt-4 text-lg">Loading stories...</p>
-          </div>
-        ) : (
-          <div className="w-full">
+        <div className="mt-8">
+          {status === "loading" && <LoadingSpinner message="Loading posts…" />}
+          {status === "error" && (
+            <div className="sb-block p-6">
+              <p className="font-bold">The posts didn&rsquo;t load.</p>
+              <button type="button" onClick={() => { setStatus("loading"); fetchStories(); }} className="sb-block sb-press sb-btn mt-4">
+                Try again
+              </button>
+            </div>
+          )}
+          {status === "ready" && stories.length === 0 && (
+            <p className="text-lg" style={{ color: "var(--sb-muted)" }}>No posts yet. The button above fixes that.</p>
+          )}
+          {status === "ready" && stories.length > 0 && (
             <ResponsiveTable
               data={stories}
-              columns={storyColumns}
-              onEdit={editStory}
+              columns={columns}
+              onEdit={(id) => navigate(`/story-publisher/${id}`)}
               onDelete={deleteStory}
-              title=""
-              colorScheme="primary"
+              caption="All posts"
             />
-          </div>
-        )}
-
-        <div className="flex items-center mt-8">
-          <motion.button
-            whileHover={{ scale: 1.05 }}
-            whileTap={{ scale: 0.95 }}
-            type="button"
-            className="btn btn-primary rounded-soft shadow-soft hover:shadow-soft-lg"
-            onClick={() => navigate("/manager")}
-          >
-            <BsArrowLeft /> Back to Manager
-          </motion.button>
+          )}
         </div>
-      </motion.div>
+      </div>
+      {confirmDialog}
     </div>
   );
 };

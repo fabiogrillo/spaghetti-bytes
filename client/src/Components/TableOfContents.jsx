@@ -1,221 +1,152 @@
-import { useState, useEffect, useCallback } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { BiListUl, BiChevronDown, BiChevronUp, BiX } from 'react-icons/bi';
+import { useState, useEffect } from 'react';
+import { BiPlus, BiMinus } from 'react-icons/bi';
 
-const TableOfContents = ({ content }) => {
+// Table of contents built from the post's h1-h3.
+//
+// variant "rail": a sticky column beside the text on wide screens, with the
+//   current section marked.
+// variant "inline": a collapsible block above the text on narrow screens.
+//
+// Both variants assign the same ids to the article headings, so rendering
+// both (one hidden by CSS) is safe.
+
+const slug = (text, index) =>
+  `heading-${index}-${text.toLowerCase().replace(/\s+/g, '-').replace(/[^\w-]/g, '')}`;
+
+const useHeadings = (content) => {
   const [headings, setHeadings] = useState([]);
-  const [activeId, setActiveId] = useState('');
-  const [isMobileOpen, setIsMobileOpen] = useState(false);
-  const [isDesktopOpen, setIsDesktopOpen] = useState(false);
 
-  // Parse headings from HTML content
   useEffect(() => {
     if (!content) return;
-
-    const parser = new DOMParser();
-    const doc = parser.parseFromString(content, 'text/html');
-    const headingElements = doc.querySelectorAll('h1, h2, h3');
-
-    const extractedHeadings = Array.from(headingElements).map((heading, index) => {
-      const text = heading.textContent.trim();
-      const level = parseInt(heading.tagName.charAt(1));
-      const id = `heading-${index}-${text.toLowerCase().replace(/\s+/g, '-').replace(/[^\w-]/g, '')}`;
-
-      return { id, text, level };
-    });
-
-    setHeadings(extractedHeadings);
+    const doc = new DOMParser().parseFromString(content, 'text/html');
+    setHeadings(
+      Array.from(doc.querySelectorAll('h1, h2, h3'))
+        .map((heading, index) => {
+          const text = heading.textContent.trim();
+          return { id: slug(text, index), text, level: Number(heading.tagName.charAt(1)) };
+        })
+        .filter((heading) => heading.text)
+    );
   }, [content]);
 
-  // Add IDs to actual headings in the DOM after render
+  // Give the rendered headings the same ids, so links and scroll-spy work
   useEffect(() => {
-    if (headings.length === 0) return;
-
-    const articleHeadings = document.querySelectorAll('.prose h1, .prose h2, .prose h3');
-
-    articleHeadings.forEach((heading, index) => {
-      if (headings[index]) {
-        heading.id = headings[index].id;
-      }
+    if (!headings.length) return;
+    document.querySelectorAll('.prose h1, .prose h2, .prose h3').forEach((element, index) => {
+      if (!headings[index]) return;
+      element.id = headings[index].id;
+      // Focusable by script, so jumping to a section moves keyboard focus there
+      element.setAttribute('tabindex', '-1');
     });
   }, [headings]);
 
-  // Track active heading on scroll
-  const handleScroll = useCallback(() => {
-    if (headings.length === 0) return;
+  return headings;
+};
 
-    const headingElements = headings.map(h => document.getElementById(h.id)).filter(Boolean);
-
-    let currentActive = '';
-    for (const heading of headingElements) {
-      const rect = heading.getBoundingClientRect();
-      if (rect.top <= 120) {
-        currentActive = heading.id;
-      }
-    }
-
-    setActiveId(currentActive);
-  }, [headings]);
+const useActiveHeading = (headings, enabled) => {
+  const [activeId, setActiveId] = useState('');
 
   useEffect(() => {
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    handleScroll();
-
-    return () => window.removeEventListener('scroll', handleScroll);
-  }, [handleScroll]);
-
-  const scrollToHeading = (id) => {
-    const element = document.getElementById(id);
-    if (element) {
-      const offset = 80;
-      const elementPosition = element.getBoundingClientRect().top;
-      const offsetPosition = elementPosition + window.pageYOffset - offset;
-
-      window.scrollTo({
-        top: offsetPosition,
-        behavior: 'smooth'
+    if (!enabled || !headings.length) return undefined;
+    let frame = null;
+    const measure = () => {
+      frame = null;
+      let current = '';
+      headings.forEach(({ id }) => {
+        const element = document.getElementById(id);
+        if (element && element.getBoundingClientRect().top <= 120) current = id;
       });
-    }
-  };
+      setActiveId(current);
+    };
+    const onScroll = () => {
+      if (frame === null) frame = requestAnimationFrame(measure);
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    measure();
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      if (frame !== null) cancelAnimationFrame(frame);
+    };
+  }, [headings, enabled]);
 
-  if (headings.length === 0) return null;
+  return activeId;
+};
 
-  const getIndent = (level) => {
-    switch (level) {
-      case 2: return 'pl-3';
-      case 3: return 'pl-6';
-      default: return '';
-    }
-  };
+const scrollToHeading = (event, id) => {
+  const element = document.getElementById(id);
+  if (!element) return;
+  event.preventDefault();
+  const top = element.getBoundingClientRect().top + window.scrollY - 88;
+  window.scrollTo({ top, behavior: 'smooth' });
+  history.replaceState(null, '', `#${id}`);
+  element.focus({ preventScroll: true });
+};
 
-  const headingList = (onClickHeading) => (
-    <ul className="space-y-1">
-      {headings.map((heading) => (
-        <li key={heading.id} className={getIndent(heading.level)}>
-          <button
-            onClick={() => {
-              scrollToHeading(heading.id);
-              onClickHeading?.();
+const indent = { 1: '', 2: 'pl-3', 3: 'pl-6' };
+
+const HeadingList = ({ headings, activeId, onPick }) => (
+  <ol className="space-y-0.5 text-sm">
+    {headings.map(({ id, text, level }) => {
+      const active = activeId === id;
+      return (
+        <li key={id} className={indent[level] || ''}>
+          <a
+            href={`#${id}`}
+            onClick={(event) => {
+              scrollToHeading(event, id);
+              onPick?.();
             }}
-            className={`
-              block w-full text-left py-2 px-3 rounded-lg text-sm transition-all
-              ${activeId === heading.id
-                ? 'bg-primary/10 text-primary font-medium border-l-2 border-primary'
-                : 'hover:bg-base-200 text-base-content/70 hover:text-base-content'
-              }
-            `}
+            aria-current={active ? 'location' : undefined}
+            className={`block py-1.5 leading-snug no-underline hover:underline ${
+              active ? 'font-bold' : ''
+            }`}
+            style={{ color: active ? 'var(--sb-ink)' : 'var(--sb-muted)' }}
           >
-            {heading.text}
-          </button>
+            {active && <span aria-hidden="true" className="inline-block w-2 h-2 bg-ink mr-2 align-middle" />}
+            {text}
+          </a>
         </li>
-      ))}
-    </ul>
-  );
+      );
+    })}
+  </ol>
+);
+
+const TableOfContents = ({ content, variant = 'inline' }) => {
+  const headings = useHeadings(content);
+  const activeId = useActiveHeading(headings, variant === 'rail');
+  const [open, setOpen] = useState(false);
+
+  if (headings.length < 2) return null;
+
+  if (variant === 'rail') {
+    return (
+      <nav aria-label="Contents" className="sticky top-24 max-h-[calc(100vh-8rem)] overflow-y-auto pr-2">
+        <p className="font-display font-extrabold uppercase text-xs tracking-wide mb-3" style={{ fontStretch: '125%' }}>
+          Contents
+        </p>
+        <HeadingList headings={headings} activeId={activeId} />
+      </nav>
+    );
+  }
 
   return (
-    <>
-      {/* Mobile TOC - Collapsible */}
-      <div className="lg:hidden mb-8">
-        <motion.div
-          className="bg-base-100/95 backdrop-blur-sm rounded-soft shadow-soft-lg border border-base-300"
-        >
-          <button
-            onClick={() => setIsMobileOpen(!isMobileOpen)}
-            className="w-full flex items-center justify-between p-4 hover:bg-base-200 transition-colors rounded-soft"
-          >
-            <div className="flex items-center gap-2 font-semibold">
-              <BiListUl className="text-xl text-primary" />
-              <span>Table of Contents</span>
-              <span className="badge badge-sm badge-primary">{headings.length}</span>
-            </div>
-            {isMobileOpen ? (
-              <BiChevronUp className="text-xl" />
-            ) : (
-              <BiChevronDown className="text-xl" />
-            )}
-          </button>
-
-          <AnimatePresence>
-            {isMobileOpen && (
-              <motion.nav
-                initial={{ height: 0, opacity: 0 }}
-                animate={{ height: 'auto', opacity: 1 }}
-                exit={{ height: 0, opacity: 0 }}
-                transition={{ duration: 0.2 }}
-                className="overflow-hidden"
-              >
-                <div className="px-4 pb-4">
-                  {headingList(() => setIsMobileOpen(false))}
-                </div>
-              </motion.nav>
-            )}
-          </AnimatePresence>
-        </motion.div>
+    <details
+      className="sb-block sb-block-sm mb-10"
+      open={open}
+      onToggle={(event) => setOpen(event.currentTarget.open)}
+    >
+      <summary className="cursor-pointer list-none flex items-center justify-between px-4 py-3 font-display font-bold">
+        <span>
+          Contents <span className="tnum font-normal" style={{ color: 'var(--sb-muted)' }}>({headings.length})</span>
+        </span>
+        {open ? <BiMinus aria-hidden="true" size={20} /> : <BiPlus aria-hidden="true" size={20} />}
+      </summary>
+      <div className="px-4 pb-3 border-t-2" style={{ borderColor: 'var(--sb-outline)' }}>
+        <nav aria-label="Contents" className="pt-2">
+          <HeadingList headings={headings} activeId="" onPick={() => setOpen(false)} />
+        </nav>
       </div>
-
-      {/* Desktop TOC - Toggle Button + Slide-in Panel */}
-      <div className="hidden lg:block">
-        {/* Toggle button - always visible */}
-        <motion.button
-          initial={{ opacity: 0, x: -10 }}
-          animate={{ opacity: 1, x: 0 }}
-          onClick={() => setIsDesktopOpen(!isDesktopOpen)}
-          className="fixed left-6 top-1/2 -translate-y-1/2 z-30 btn btn-circle bg-base-100/95 backdrop-blur-sm border border-base-300 shadow-soft-lg hover:shadow-soft-hover hover:bg-base-200 transition-all"
-          aria-label={isDesktopOpen ? 'Close table of contents' : 'Open table of contents'}
-        >
-          <BiListUl className="text-xl text-primary" />
-        </motion.button>
-
-        {/* Panel */}
-        <AnimatePresence>
-          {isDesktopOpen && (
-            <>
-              {/* Backdrop - click to close */}
-              <motion.div
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: 0.2 }}
-                className="fixed inset-0 z-30"
-                onClick={() => setIsDesktopOpen(false)}
-              />
-
-              {/* Sidebar panel */}
-              <motion.aside
-                initial={{ x: -300, opacity: 0 }}
-                animate={{ x: 0, opacity: 1 }}
-                exit={{ x: -300, opacity: 0 }}
-                transition={{ type: 'spring', damping: 25, stiffness: 300 }}
-                className="fixed left-0 top-0 bottom-0 w-72 z-40 bg-base-100/98 backdrop-blur-md border-r border-base-300 shadow-soft-lg overflow-y-auto"
-              >
-                <div className="p-5 pt-6">
-                  {/* Header */}
-                  <div className="flex items-center justify-between mb-5 pb-3 border-b border-base-300">
-                    <div className="flex items-center gap-2">
-                      <BiListUl className="text-xl text-primary" />
-                      <span className="font-semibold">Contents</span>
-                      <span className="badge badge-sm badge-primary">{headings.length}</span>
-                    </div>
-                    <button
-                      onClick={() => setIsDesktopOpen(false)}
-                      className="btn btn-ghost btn-circle btn-sm"
-                      aria-label="Close table of contents"
-                    >
-                      <BiX className="text-lg" />
-                    </button>
-                  </div>
-
-                  {/* Headings list */}
-                  <nav>
-                    {headingList(() => setIsDesktopOpen(false))}
-                  </nav>
-                </div>
-              </motion.aside>
-            </>
-          )}
-        </AnimatePresence>
-      </div>
-    </>
+    </details>
   );
 };
 

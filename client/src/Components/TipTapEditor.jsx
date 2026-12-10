@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useEditor, EditorContent } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import Highlight from '@tiptap/extension-highlight';
@@ -13,84 +13,61 @@ import html from 'highlight.js/lib/languages/xml';
 import css from 'highlight.js/lib/languages/css';
 import python from 'highlight.js/lib/languages/python';
 import {
-  FaBold,
-  FaItalic,
-  FaStrikethrough,
-  FaCode,
-  FaListUl,
-  FaListOl,
-  FaQuoteLeft,
-  FaImage,
-  FaLink,
-  FaUndo,
-  FaRedo,
-  FaTimes,
-  FaCheck,
-  FaRemoveFormat,
-  FaRulerHorizontal,
-} from 'react-icons/fa';
-import { BiCodeBlock } from 'react-icons/bi';
+  BiBold, BiItalic, BiStrikethrough, BiCode, BiCodeBlock, BiListUl, BiListOl,
+  BiSolidQuoteAltLeft, BiImageAdd, BiLink, BiUndo, BiRedo, BiEraser, BiMinus,
+} from 'react-icons/bi';
 import ImageUploadModal from './ImageUploadModal';
+import Dialog from './Dialog';
+import { ARTICLE_PROSE } from '../utils/article';
 
-const LinkInputModal = ({ isOpen, onClose, onSubmit, initialUrl = '' }) => {
-  const [url, setUrl] = useState(initialUrl);
+// One text field in a dialog: used for links and for an image's alt text.
+const TextFieldDialog = ({ open, onClose, onSubmit, title, label, hint, type = 'text', initial = '', removeLabel, multiline }) => {
+  const [value, setValue] = useState(initial);
   const inputRef = useRef(null);
 
   useEffect(() => {
-    if (isOpen) {
-      setUrl(initialUrl);
-      setTimeout(() => inputRef.current?.focus(), 100);
+    if (open) {
+      setValue(initial);
+      requestAnimationFrame(() => inputRef.current?.focus());
     }
-  }, [isOpen, initialUrl]);
+  }, [open, initial]);
 
-  if (!isOpen) return null;
-
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    onSubmit(url);
+  const submit = (event) => {
+    event.preventDefault();
+    onSubmit(value.trim());
     onClose();
   };
 
-  const handleRemove = () => {
-    onSubmit('');
-    onClose();
-  };
+  const Field = multiline ? 'textarea' : 'input';
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center">
-      <div className="fixed inset-0 bg-black/50" onClick={onClose} />
-      <div className="relative bg-base-100 rounded-soft shadow-soft-lg border border-base-300 p-6 w-full max-w-md mx-4">
-        <div className="flex justify-between items-center mb-4">
-          <h3 className="text-lg font-bold">Insert Link</h3>
-          <button onClick={onClose} className="btn btn-ghost btn-sm btn-circle" aria-label="Close">
-            <FaTimes />
-          </button>
-        </div>
-        <form onSubmit={handleSubmit}>
-          <input
+    <Dialog open={open} onClose={onClose} title={title}>
+      <form onSubmit={submit} className="space-y-4">
+        <div>
+          <label htmlFor="editor-dialog-field" className="sb-label">{label}</label>
+          <Field
+            id="editor-dialog-field"
             ref={inputRef}
-            type="url"
-            value={url}
-            onChange={(e) => setUrl(e.target.value)}
-            placeholder="https://example.com"
-            className="input input-bordered w-full mb-4"
+            type={multiline ? undefined : type}
+            rows={multiline ? 3 : undefined}
+            className="sb-input"
+            value={value}
+            onChange={(e) => setValue(e.target.value)}
+            aria-describedby={hint ? 'editor-dialog-hint' : undefined}
           />
-          <div className="flex justify-end gap-2">
-            {initialUrl && (
-              <button type="button" onClick={handleRemove} className="btn btn-error btn-sm">
-                Remove Link
-              </button>
-            )}
-            <button type="button" onClick={onClose} className="btn btn-ghost btn-sm">
-              Cancel
+          {hint && <p id="editor-dialog-hint" className="sb-hint">{hint}</p>}
+        </div>
+        <div className="flex flex-wrap justify-end gap-3">
+          {removeLabel && initial && (
+            <button type="button" onClick={() => { onSubmit(''); onClose(); }} className="sb-block sb-press sb-btn mr-auto">
+              {removeLabel}
             </button>
-            <button type="submit" className="btn btn-primary btn-sm">
-              <FaCheck /> Apply
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
+          )}
+          <button type="button" onClick={onClose} className="sb-block sb-press sb-btn">Cancel</button>
+          <button type="submit" className="sb-block sb-press sb-fill-ink sb-btn">Apply</button>
+        </div>
+      </form>
+    </Dialog>
   );
 };
 
@@ -101,308 +78,162 @@ lowlight.register('html', html);
 lowlight.register('css', css);
 lowlight.register('python', python);
 
-const MenuBar = ({ editor, onImageClick, onLinkClick }) => {
+const ToolButton = ({ label, onClick, active, disabled, children }) => (
+  <button
+    type="button"
+    onClick={onClick}
+    disabled={disabled}
+    aria-label={label}
+    title={label}
+    aria-pressed={active === undefined ? undefined : active}
+    className={`inline-flex items-center justify-center min-w-9 h-9 px-2 rounded-block border-2 font-bold text-sm disabled:opacity-40 ${
+      active ? 'sb-fill-ink' : 'border-transparent hover:border-[color:var(--sb-outline)]'
+    }`}
+    style={active ? { borderColor: 'var(--sb-outline)', background: 'var(--sb-block)' } : undefined}
+  >
+    {children}
+  </button>
+);
+
+const Divider = () => <span aria-hidden="true" className="w-0.5 h-6 mx-1" style={{ background: 'var(--sb-muted)', opacity: 0.4 }} />;
+
+const MenuBar = ({ editor, onImageClick, onLinkClick, onAltClick }) => {
   if (!editor) return null;
-
-  const addImage = () => {
-    onImageClick();
-  };
-
-  const setLink = () => {
-    onLinkClick();
-  };
+  const chain = () => editor.chain().focus();
+  const can = () => editor.can().chain().focus();
+  const imageSelected = editor.isActive('image');
 
   return (
-    <div className="sticky top-0 z-10 bg-base-100 border-b border-base-300 p-3 flex flex-wrap gap-1 items-center">
-      {/* Text formatting group */}
-      <div className="flex gap-1">
+    <div
+      role="toolbar"
+      aria-label="Formatting"
+      className="sticky top-16 z-10 flex flex-wrap items-center gap-1 p-2 border-b-2 bg-base-100 rounded-t-block"
+      style={{ borderColor: 'var(--sb-outline)' }}
+    >
+      <ToolButton label="Bold" onClick={() => chain().toggleBold().run()} disabled={!can().toggleBold().run()} active={editor.isActive('bold')}><BiBold size={18} /></ToolButton>
+      <ToolButton label="Italic" onClick={() => chain().toggleItalic().run()} disabled={!can().toggleItalic().run()} active={editor.isActive('italic')}><BiItalic size={18} /></ToolButton>
+      <ToolButton label="Strikethrough" onClick={() => chain().toggleStrike().run()} disabled={!can().toggleStrike().run()} active={editor.isActive('strike')}><BiStrikethrough size={18} /></ToolButton>
+      <ToolButton label="Inline code" onClick={() => chain().toggleCode().run()} disabled={!can().toggleCode().run()} active={editor.isActive('code')}><BiCode size={18} /></ToolButton>
+      <ToolButton label="Clear formatting" onClick={() => chain().clearNodes().unsetAllMarks().run()}><BiEraser size={18} /></ToolButton>
+      <Divider />
+      {[1, 2, 3].map((level) => (
+        <ToolButton key={level} label={`Heading ${level}`} onClick={() => chain().toggleHeading({ level }).run()} active={editor.isActive('heading', { level })}>
+          <span className="font-display">H{level}</span>
+        </ToolButton>
+      ))}
+      <Divider />
+      <ToolButton label="Bullet list" onClick={() => chain().toggleBulletList().run()} disabled={!can().toggleBulletList().run()} active={editor.isActive('bulletList')}><BiListUl size={18} /></ToolButton>
+      <ToolButton label="Numbered list" onClick={() => chain().toggleOrderedList().run()} disabled={!can().toggleOrderedList().run()} active={editor.isActive('orderedList')}><BiListOl size={18} /></ToolButton>
+      <ToolButton label="Code block" onClick={() => chain().toggleCodeBlock().run()} active={editor.isActive('codeBlock')}><BiCodeBlock size={18} /></ToolButton>
+      <ToolButton label="Quote" onClick={() => chain().toggleBlockquote().run()} active={editor.isActive('blockquote')}><BiSolidQuoteAltLeft size={16} /></ToolButton>
+      <ToolButton label="Divider line" onClick={() => chain().setHorizontalRule().run()}><BiMinus size={18} /></ToolButton>
+      <Divider />
+      <ToolButton label="Link" onClick={onLinkClick} active={editor.isActive('link')}><BiLink size={18} /></ToolButton>
+      <ToolButton label="Insert image" onClick={onImageClick}><BiImageAdd size={18} /></ToolButton>
+      {imageSelected && (
         <button
-          onClick={() => editor.chain().focus().toggleBold().run()}
-          disabled={!editor.can().chain().focus().toggleBold().run()}
-          className={`btn btn-ghost btn-sm ${editor.isActive('bold') ? 'btn-active' : ''}`}
-          title="Bold"
-          aria-label="Bold"
+          type="button"
+          onClick={onAltClick}
+          className="sb-block sb-block-sm sb-press sb-btn sb-btn-sm ml-1"
         >
-          <FaBold />
+          {editor.getAttributes('image').alt ? 'Edit alt text' : 'Add alt text'}
         </button>
-
-        <button
-          onClick={() => editor.chain().focus().toggleItalic().run()}
-          disabled={!editor.can().chain().focus().toggleItalic().run()}
-          className={`btn btn-ghost btn-sm ${editor.isActive('italic') ? 'btn-active' : ''}`}
-          title="Italic"
-          aria-label="Italic"
-        >
-          <FaItalic />
-        </button>
-
-        <button
-          onClick={() => editor.chain().focus().toggleStrike().run()}
-          disabled={!editor.can().chain().focus().toggleStrike().run()}
-          className={`btn btn-ghost btn-sm ${editor.isActive('strike') ? 'btn-active' : ''}`}
-          title="Strikethrough"
-          aria-label="Strikethrough"
-        >
-          <FaStrikethrough />
-        </button>
-
-        <button
-          onClick={() => editor.chain().focus().toggleCode().run()}
-          disabled={!editor.can().chain().focus().toggleCode().run()}
-          className={`btn btn-ghost btn-sm ${editor.isActive('code') ? 'btn-active' : ''}`}
-          title="Inline Code"
-          aria-label="Inline Code"
-        >
-          <FaCode />
-        </button>
-
-        <button
-          onClick={() => editor.chain().focus().clearNodes().unsetAllMarks().run()}
-          className="btn btn-ghost btn-sm"
-          title="Clear Formatting"
-          aria-label="Clear Formatting"
-        >
-          <FaRemoveFormat />
-        </button>
-      </div>
-
-      <div className="divider divider-horizontal mx-0 w-px bg-base-300 h-6"></div>
-
-      {/* Headings group */}
-      <div className="flex gap-1">
-        <button
-          onClick={() => editor.chain().focus().toggleHeading({ level: 1 }).run()}
-          className={`btn btn-ghost btn-sm text-xs font-bold ${editor.isActive('heading', { level: 1 }) ? 'btn-active' : ''}`}
-          title="Heading 1"
-          aria-label="Heading 1"
-        >
-          H1
-        </button>
-
-        <button
-          onClick={() => editor.chain().focus().toggleHeading({ level: 2 }).run()}
-          className={`btn btn-ghost btn-sm text-xs font-bold ${editor.isActive('heading', { level: 2 }) ? 'btn-active' : ''}`}
-          title="Heading 2"
-          aria-label="Heading 2"
-        >
-          H2
-        </button>
-
-        <button
-          onClick={() => editor.chain().focus().toggleHeading({ level: 3 }).run()}
-          className={`btn btn-ghost btn-sm text-xs font-bold ${editor.isActive('heading', { level: 3 }) ? 'btn-active' : ''}`}
-          title="Heading 3"
-          aria-label="Heading 3"
-        >
-          H3
-        </button>
-      </div>
-
-      <div className="divider divider-horizontal mx-0 w-px bg-base-300 h-6"></div>
-
-      {/* Block formatting group */}
-      <div className="flex gap-1">
-        <button
-          onClick={() => editor.chain().focus().toggleBulletList().run()}
-          disabled={!editor.can().chain().focus().toggleBulletList().run()}
-          className={`btn btn-ghost btn-sm ${editor.isActive('bulletList') ? 'btn-active' : ''}`}
-          title="Bullet List"
-          aria-label="Bullet List"
-        >
-          <FaListUl />
-        </button>
-
-        <button
-          onClick={() => editor.chain().focus().toggleOrderedList().run()}
-          disabled={!editor.can().chain().focus().toggleOrderedList().run()}
-          className={`btn btn-ghost btn-sm ${editor.isActive('orderedList') ? 'btn-active' : ''}`}
-          title="Numbered List"
-          aria-label="Numbered List"
-        >
-          <FaListOl />
-        </button>
-
-        <button
-          onClick={() => editor.chain().focus().toggleCodeBlock().run()}
-          className={`btn btn-ghost btn-sm ${editor.isActive('codeBlock') ? 'btn-active' : ''}`}
-          title="Code Block"
-          aria-label="Code Block"
-        >
-          <BiCodeBlock />
-        </button>
-
-        <button
-          onClick={() => editor.chain().focus().toggleBlockquote().run()}
-          className={`btn btn-ghost btn-sm ${editor.isActive('blockquote') ? 'btn-active' : ''}`}
-          title="Quote"
-          aria-label="Quote"
-        >
-          <FaQuoteLeft />
-        </button>
-
-        <button
-          onClick={() => editor.chain().focus().setHorizontalRule().run()}
-          className="btn btn-ghost btn-sm"
-          title="Horizontal Rule"
-          aria-label="Horizontal Rule"
-        >
-          <FaRulerHorizontal />
-        </button>
-      </div>
-
-      <div className="divider divider-horizontal mx-0 w-px bg-base-300 h-6"></div>
-
-      {/* Insert group */}
-      <div className="flex gap-1">
-        <button
-          onClick={setLink}
-          className={`btn btn-ghost btn-sm ${editor.isActive('link') ? 'btn-active' : ''}`}
-          title="Add Link"
-          aria-label="Add Link"
-        >
-          <FaLink />
-        </button>
-
-        <button
-          onClick={addImage}
-          className="btn btn-ghost btn-sm"
-          title="Add Image"
-          aria-label="Add Image"
-        >
-          <FaImage />
-        </button>
-      </div>
-
-      <div className="divider divider-horizontal mx-0 w-px bg-base-300 h-6"></div>
-
-      {/* History group */}
-      <div className="flex gap-1">
-        <button
-          onClick={() => editor.chain().focus().undo().run()}
-          disabled={!editor.can().chain().focus().undo().run()}
-          className="btn btn-ghost btn-sm"
-          title="Undo"
-          aria-label="Undo"
-        >
-          <FaUndo />
-        </button>
-
-        <button
-          onClick={() => editor.chain().focus().redo().run()}
-          disabled={!editor.can().chain().focus().redo().run()}
-          className="btn btn-ghost btn-sm"
-          title="Redo"
-          aria-label="Redo"
-        >
-          <FaRedo />
-        </button>
-      </div>
+      )}
+      <Divider />
+      <ToolButton label="Undo" onClick={() => chain().undo().run()} disabled={!can().undo().run()}><BiUndo size={18} /></ToolButton>
+      <ToolButton label="Redo" onClick={() => chain().redo().run()} disabled={!can().redo().run()}><BiRedo size={18} /></ToolButton>
     </div>
   );
 };
 
-const TipTapEditor = ({ value, onChange, readOnly = false }) => {
-  const [showImageModal, setShowImageModal] = useState(false);
-  const [showLinkModal, setShowLinkModal] = useState(false);
+const TipTapEditor = ({ value, onChange, readOnly = false, error }) => {
+  const [dialog, setDialog] = useState(null); // 'image' | 'link' | 'alt' | null
   const [linkInitialUrl, setLinkInitialUrl] = useState('');
+  const [altInitial, setAltInitial] = useState('');
 
   const editor = useEditor({
     extensions: [
-      StarterKit.configure({
-        codeBlock: false,
-      }),
+      StarterKit.configure({ codeBlock: false }),
       Highlight,
       Typography,
-      Link.configure({
-        openOnClick: false,
-      }),
+      Link.configure({ openOnClick: false }),
       Image.configure({ allowBase64: true }),
-      CodeBlockLowlight.configure({
-        lowlight,
-      }),
+      CodeBlockLowlight.configure({ lowlight }),
     ],
     content: value,
     editable: !readOnly,
+    // The toolbar reflects the selection (active marks, the alt text button)
+    shouldRerenderOnTransaction: !readOnly,
+    editorProps: readOnly ? {} : {
+      attributes: { 'aria-label': 'Post text', 'aria-multiline': 'true', role: 'textbox', 'aria-labelledby': 'post-content-label' },
+    },
     onUpdate: ({ editor }) => {
-      if (onChange) {
-        onChange(editor.getHTML());
-      }
+      if (onChange) onChange(editor.getHTML());
     },
   });
 
-  const handleImageSelect = (imageUrl) => {
-    if (editor && imageUrl) {
-      editor.chain().focus().setImage({ src: imageUrl }).run();
-    }
+  // Read mode: the page that shows the post owns the typography
+  // (StoryVisualizer's article wrapper); add nothing here.
+  if (readOnly) return <EditorContent editor={editor} />;
+
+  const handleImageSelect = ({ src, alt }) => {
+    if (editor && src) editor.chain().focus().setImage({ src, alt }).run();
   };
 
-  const handleLinkClick = () => {
-    const previousUrl = editor?.getAttributes('link').href || '';
-    setLinkInitialUrl(previousUrl);
-    setShowLinkModal(true);
+  const openLink = () => {
+    setLinkInitialUrl(editor?.getAttributes('link').href || '');
+    setDialog('link');
   };
 
-  const handleLinkSubmit = (url) => {
+  const applyLink = (url) => {
     if (!editor) return;
-    if (url === '') {
-      editor.chain().focus().extendMarkRange('link').unsetLink().run();
-    } else {
-      editor.chain().focus().extendMarkRange('link').setLink({ href: url }).run();
-    }
+    if (url === '') editor.chain().focus().extendMarkRange('link').unsetLink().run();
+    else editor.chain().focus().extendMarkRange('link').setLink({ href: url }).run();
+  };
+
+  const openAlt = () => {
+    setAltInitial(editor?.getAttributes('image').alt || '');
+    setDialog('alt');
+  };
+
+  const applyAlt = (alt) => {
+    editor?.chain().focus().updateAttributes('image', { alt }).run();
   };
 
   return (
     <>
-      <div className={`${!readOnly ? 'shadow-soft-lg rounded-soft' : ''}`}>
-        {!readOnly && <MenuBar editor={editor} onImageClick={() => setShowImageModal(true)} onLinkClick={handleLinkClick} />}
+      <div className="sb-block" style={error ? { borderColor: 'var(--sb-link)' } : undefined}>
+        <MenuBar editor={editor} onImageClick={() => setDialog('image')} onLinkClick={openLink} onAltClick={openAlt} />
         <EditorContent
           editor={editor}
-          className={`
-            prose prose-lg max-w-none
-            ${!readOnly ? 'min-h-[400px] p-6 bg-base-100 rounded-b-soft border border-t-0 border-base-300' : ''}
-            dark:prose-invert
-            [&_.ProseMirror]:outline-none
-            [&_.ProseMirror]:min-h-[380px]
-            [&_.ProseMirror_h1]:text-3xl
-            [&_.ProseMirror_h2]:text-2xl
-            [&_.ProseMirror_h3]:text-xl
-            [&_.ProseMirror_p]:my-3
-            [&_.ProseMirror_p]:text-base-content/70
-            [&_.ProseMirror_p]:dark:text-base-content/70
-            [&_.ProseMirror_img]:rounded-soft
-            [&_.ProseMirror_img]:shadow-soft-lg
-            [&_.ProseMirror_blockquote]:border-l-4
-            [&_.ProseMirror_blockquote]:border-primary
-            [&_.ProseMirror_blockquote]:pl-4
-            [&_.ProseMirror_blockquote]:italic
-            [&_.ProseMirror_:not(pre)>code]:bg-base-200
-            [&_.ProseMirror_:not(pre)>code]:dark:bg-base-300
-            [&_.ProseMirror_:not(pre)>code]:px-1
-            [&_.ProseMirror_:not(pre)>code]:rounded
-            [&_.ProseMirror_pre]:bg-[#1e1e2e]
-            [&_.ProseMirror_pre]:text-[#cdd6f4]
-            [&_.ProseMirror_pre]:p-4
-            [&_.ProseMirror_pre]:rounded-soft
-            [&_.ProseMirror_pre]:shadow-soft-lg
-          `}
+          className={`${ARTICLE_PROSE} mx-auto px-5 py-6
+            [&_.ProseMirror]:outline-none [&_.ProseMirror]:min-h-[380px]
+            [&_.ProseMirror_img.ProseMirror-selectednode]:outline [&_.ProseMirror_img.ProseMirror-selectednode]:outline-4
+            [&_.ProseMirror_img.ProseMirror-selectednode]:outline-offset-2 [&_.ProseMirror_img.ProseMirror-selectednode]:outline-[color:var(--sb-link)]`}
         />
       </div>
 
-      {!readOnly && (
-        <>
-          <ImageUploadModal
-            isOpen={showImageModal}
-            onClose={() => setShowImageModal(false)}
-            onImageSelect={handleImageSelect}
-          />
-          <LinkInputModal
-            isOpen={showLinkModal}
-            onClose={() => setShowLinkModal(false)}
-            onSubmit={handleLinkSubmit}
-            initialUrl={linkInitialUrl}
-          />
-        </>
-      )}
+      <ImageUploadModal isOpen={dialog === 'image'} onClose={() => setDialog(null)} onImageSelect={handleImageSelect} />
+      <TextFieldDialog
+        open={dialog === 'link'}
+        onClose={() => setDialog(null)}
+        onSubmit={applyLink}
+        title={linkInitialUrl ? 'Edit link' : 'Add a link'}
+        label="Address"
+        type="url"
+        initial={linkInitialUrl}
+        removeLabel="Remove link"
+      />
+      <TextFieldDialog
+        open={dialog === 'alt'}
+        onClose={() => setDialog(null)}
+        onSubmit={applyAlt}
+        title="Alt text"
+        label="Describe the image"
+        hint="What it shows and why it's there. Leave empty only if it's purely decorative."
+        initial={altInitial}
+        multiline
+      />
     </>
   );
 };

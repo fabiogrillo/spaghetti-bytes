@@ -25,7 +25,7 @@
   ],
   "start_url": ".",
   "display": "standalone",
-  "theme_color": "#FF6B9D",
-  "background_color": "#FFF8DC",
+  "theme_color": "#DFD9CB",
+  "background_color": "#DFD9CB",
   "description": "A cartoon-themed technical blog where code meets creativity. Untangling spaghetti code, one byte at a time!"
 }

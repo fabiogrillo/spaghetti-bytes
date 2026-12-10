@@ -1,61 +1,38 @@
-import React from 'react';
-import { motion } from 'framer-motion';
-import { BiShield, BiUser, BiTime, BiServer, BiWorld } from 'react-icons/bi';
 
 const Privacy = () => {
     return (
-        <div className="container mx-auto p-4 md:p-8 max-w-4xl">
-            <motion.div
-                initial={{ opacity: 0, y: -20 }}
-                animate={{ opacity: 1, y: 0 }}
-                className="text-center mb-8"
-            >
-                <motion.div
-                    className="inline-block mb-6"
-                    whileHover={{ scale: 1.05 }}
+        <div className="px-5 md:px-8 pt-10 md:pt-14 pb-24">
+            <div className="mx-auto max-w-6xl">
+                <h1
+                    className="font-display font-extrabold text-4xl md:text-6xl leading-[1.04] tracking-[-0.02em] max-w-measure"
+                    style={{ fontStretch: "108%" }}
                 >
-                    <span className="badge badge-lg bg-primary text-white shadow-soft px-6 py-3">
-                        <BiShield className="mr-2" size={20} />
-                        Privacy Policy
-                    </span>
-                </motion.div>
-
-                <h1 className="text-4xl font-bold mb-4">
-                    Your Privacy is <span className="gradient-text">Important</span>
+                    Privacy policy
                 </h1>
-            </motion.div>
-
-            <motion.div
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.2 }}
-                className="prose prose-lg max-w-none bg-base-100 dark:bg-base-200 p-8 rounded-soft shadow-soft-lg border border-base-300 text-base-content prose-headings:text-base-content prose-strong:text-base-content prose-li:text-base-content prose-p:text-base-content"
-            >
-                <p className="lead">
-                    Last Updated: December 20, 2024
+            <div className="sb-article prose prose-lg max-w-measure mt-8 prose-headings:font-display prose-headings:font-extrabold">
+                <p className="tnum text-base" style={{ color: "var(--sb-muted)" }}>
+                    Last updated: 10 December 2026
                 </p>
 
-                <h2 className="flex items-center gap-2">
-                    <BiUser /> Data Controller
+                <h2>Data Controller
                 </h2>
                 <p>
                     The data controller responsible for your personal data is:
                 </p>
-                <div className="bg-base-200 p-4 rounded-lg border border-base-300">
+                <div className="sb-block sb-block-sm p-4">
                     <p className="font-semibold mb-2 text-base-content">Fabio Grillo (Spaghetti Bytes)</p>
-                    <p className="text-base-content">Email: <a href="mailto:spaghettibytes.blog@gmail.com" className="text-error hover:text-secondary">spaghettibytes.blog@gmail.com</a></p>
-                    <p className="text-base-content">Website: <a href="https://spaghettibytes.blog" className="text-error hover:text-secondary">https://spaghettibytes.blog</a></p>
+                    <p className="text-base-content">Email: <a href="mailto:spaghettibytes.blog@gmail.com" >spaghettibytes.blog@gmail.com</a></p>
+                    <p className="text-base-content">Website: <a href="https://www.spaghettibytes.blog">spaghettibytes.blog</a></p>
                 </div>
 
                 <h2>Legal Basis for Data Processing</h2>
                 <p>Under GDPR Article 6, I process your data based on:</p>
                 <ul>
-                    <li><strong>Consent (Art. 6.1.a):</strong> Newsletter subscriptions, non-essential cookies</li>
-                    <li><strong>Legitimate Interest (Art. 6.1.f):</strong> Analytics for improving user experience</li>
+                    <li><strong>Consent (Art. 6.1.a):</strong> Newsletter subscriptions and Google Analytics, which loads only after you allow it in the cookie banner</li>
+                    <li><strong>Legitimate Interest (Art. 6.1.f):</strong> Cookieless, aggregated page-view counts (Vercel Web Analytics) and server logs, to keep the site running and secure</li>
                 </ul>
 
-                <h2 className="flex items-center gap-2">
-                    <BiTime /> Data Retention Policy
+                <h2>Data Retention Policy
                 </h2>
                 <p>Your data is retained for the following periods:</p>
                 <ul>
@@ -79,16 +56,15 @@ const Privacy = () => {
                 <ul>
                     <li>To improve blog content</li>
                     <li>To understand which items are most popular</li>
-                    <li>To answer your questions via chat</li>
+                    <li>To reply to emails you send me</li>
                     <li>To maintain your display preferences</li>
                 </ul>
 
                 <h2>3. Cookies</h2>
-                <p>I use three types of cookies:</p>
+                <p>The site stores two kinds of data in your browser:</p>
                 <ul>
-                    <li><strong>Essentials:</strong> For basic website functionality</li>
-                    <li><strong>Analytics:</strong> To understand how you use the site (Google Analytics)</li>
-                    <li><strong>Preferences:</strong> To save theme and other settings</li>
+                    <li><strong>Necessary:</strong> your theme, where you stopped reading a post, and your cookie choice (local storage, never sent to a server). Logging in to the admin area sets a session cookie.</li>
+                    <li><strong>Analytics:</strong> Google Analytics cookies, set only if you allow analytics. You can change this at any time from &ldquo;Cookie settings&rdquo; in the footer.</li>
                 </ul>
 
                 <h2>4. Your Rights</h2>
@@ -101,31 +77,29 @@ const Privacy = () => {
                     <li>Withdraw consent at any time</li>
                 </ul>
 
-                <h2 className="flex items-center gap-2">
-                    <BiServer /> Third-party Data Processors
+                <h2>Third-party Data Processors
                 </h2>
                 <p>I use the following third-party services:</p>
                 <div className="space-y-4">
-                    <div className="bg-base-200 p-4 rounded-lg border border-base-300">
+                    <div className="sb-block sb-block-sm p-4">
                         <h3 className="font-semibold text-lg mb-2 text-base-content">Google Analytics</h3>
                         <p className="text-sm text-base-content">
                             <strong>Purpose:</strong> Website traffic analysis<br/>
                             <strong>Data:</strong> IP address (anonymized), pages visited<br/>
-                            <strong>Privacy:</strong> <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer" className="text-error hover:text-secondary">Google Privacy Policy</a>
+                            <strong>Privacy:</strong> <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer" >Google Privacy Policy</a>
                         </p>
                     </div>
-                    <div className="bg-base-200 p-4 rounded-lg border border-base-300">
+                    <div className="sb-block sb-block-sm p-4">
                         <h3 className="font-semibold text-lg mb-2 text-base-content">Vercel</h3>
                         <p className="text-sm text-base-content">
-                            <strong>Purpose:</strong> Website hosting<br/>
+                            <strong>Purpose:</strong> Website hosting and cookieless, aggregated page-view statistics (Web Analytics)<br/>
                             <strong>Data:</strong> Server logs, request metadata<br/>
-                            <strong>Privacy:</strong> <a href="https://vercel.com/legal/privacy-policy" target="_blank" rel="noopener noreferrer" className="text-error hover:text-secondary">Vercel Privacy Policy</a>
+                            <strong>Privacy:</strong> <a href="https://vercel.com/legal/privacy-policy" target="_blank" rel="noopener noreferrer" >Vercel Privacy Policy</a>
                         </p>
                     </div>
                 </div>
 
-                <h2 className="flex items-center gap-2">
-                    <BiWorld /> International Data Transfers
+                <h2>International Data Transfers
                 </h2>
                 <p>
                     Your data may be transferred to countries outside the European Economic Area (EEA):
@@ -152,7 +126,8 @@ const Privacy = () => {
                     If you have any questions about privacy, write to:
                     <a href="mailto:spaghettibytes.blog@gmail.com" className="text-error hover:text-secondary ml-1">spaghettibytes.blog@gmail.com</a>
                 </p>
-            </motion.div>
+            </div>
+            </div>
         </div>
     );
 };

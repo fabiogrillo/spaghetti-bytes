@@ -3,6 +3,9 @@
   "version": "1.0.0",
   "private": true,
   "dependencies": {
+    "@fontsource-variable/archivo": "^5.3.1",
+    "@fontsource-variable/atkinson-hyperlegible-next": "^5.3.1",
+    "@fontsource-variable/jetbrains-mono": "^5.3.1",
     "@tiptap/core": "^3.31.1",
     "@tiptap/extension-code-block-lowlight": "^3.31.1",
     "@tiptap/extension-highlight": "^3.31.1",
@@ -22,7 +25,6 @@
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "react-helmet-async": "^2.0.5",
-    "react-hot-toast": "^2.5.2",
     "react-icons": "^5.2.1",
     "react-router-dom": "^7.18.7"
   },

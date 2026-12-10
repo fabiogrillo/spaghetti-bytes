@@ -189,7 +189,7 @@ const getStoryPreview = async (req, res) => {
     const date = new Date(story.createdAt).toLocaleDateString("en-US", {
       year: "numeric", month: "long", day: "numeric",
     });
-    const canonicalUrl = `${process.env.FRONTEND_URL || "https://spaghettibytes.blog"}/visualizer/${story._id}`;
+    const canonicalUrl = `${process.env.FRONTEND_URL || "https://www.spaghettibytes.blog"}/visualizer/${story._id}`;
 
     res.setHeader("Content-Type", "text/html; charset=utf-8");
     res.send(`<!DOCTYPE html>

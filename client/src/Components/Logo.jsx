@@ -1,51 +1,28 @@
-import React from 'react';
-import { motion } from 'framer-motion';
-
-const Logo = ({ size = 'normal' }) => {
-  const sizes = {
-    small: {
-      emoji: 'text-2xl',
-      text: 'text-xl',
-      subtext: 'text-xs'
-    },
-    normal: {
-      emoji: 'text-3xl',
-      text: 'text-2xl',
-      subtext: 'text-xs'
-    },
-    large: {
-      emoji: 'text-5xl',
-      text: 'text-4xl',
-      subtext: 'text-sm'
-    }
-  };
-
-  const currentSize = sizes[size] || sizes.normal;
-
+// The mark (four isometric slabs, a little out of line) and the wordmark.
+// The mark is public/logo.svg; favicons and app icons are rendered from it.
+const Logo = ({ size = 'normal', tagline = false }) => {
+  const mark = size === 'large' ? 'w-16 h-16' : 'w-11 h-11';
+  const word = size === 'large' ? 'text-3xl' : 'text-xl';
   return (
-    <motion.div
-      whileHover={{ scale: 1.05 }}
-      whileTap={{ scale: 0.95 }}
-      className="flex items-center gap-2 cursor-pointer"
-    >
-      <div className="flex items-center gap-1">
-        <motion.span
-          className={`${currentSize.emoji} animate-float`}
-          style={{ animationDelay: '0.5s' }}
-        >
-          🍝
-        </motion.span>
-      </div>
-      <div className="flex flex-col items-start">
-        <div className={`${currentSize.text} logo-font leading-tight`}>
-          <span className="gradient-text block">Spaghetti</span>
-          <span className="gradient-text block -mt-2">Bytes</span>
-        </div>
-        <p className={`${currentSize.subtext} text-gray-500 italic`}>
-          Untangling code, one byte at a time
-        </p>
-      </div>
-    </motion.div>
+    <span className="inline-flex items-center gap-3">
+      <img
+        src="/logo.svg"
+        alt=""
+        width="48"
+        height="48"
+        className={`${mark} shrink-0`}
+      />
+      <span className="flex flex-col">
+        <span className={`font-display font-extrabold leading-none ${word}`} style={{ fontStretch: '112%' }}>
+          Spaghetti Bytes
+        </span>
+        {tagline && (
+          <span className="text-xs mt-1" style={{ color: 'var(--sb-muted)' }}>
+            Untangling code, one byte at a time
+          </span>
+        )}
+      </span>
+    </span>
   );
 };
 

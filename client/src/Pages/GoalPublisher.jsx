@@ -1,445 +1,206 @@
-import React, { useState, useEffect } from "react";
-import { useNavigate, useParams } from "react-router-dom";
-import { motion, AnimatePresence } from "framer-motion";
-import { BsCheck2All, BsPlus, BsArrowLeft, BsArrowRight } from "react-icons/bs";
-import { BiTargetLock, BiTask, BiTrash } from "react-icons/bi";
-import { FaFire } from "react-icons/fa";
+import { useEffect, useRef, useState } from "react";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import { BiArrowBack, BiPlus, BiTrash } from "react-icons/bi";
+import LoadingSpinner from "../Components/LoadingSpinner";
+import SEO from "../Components/SEO";
 
+// Create or edit a goal: what it is, then its steps. Ticking a step here is
+// what makes the tower grow on the Goals page.
 const GoalPublisher = () => {
   const { id } = useParams();
-  const [currentStep, setCurrentStep] = useState(1);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [steps, setSteps] = useState([{ description: "", completed: false }]);
   const [errors, setErrors] = useState({});
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(Boolean(id));
+  const [saving, setSaving] = useState(false);
+  const lastStepRef = useRef(null);
+  const focusNewStep = useRef(false);
   const navigate = useNavigate();
 
   useEffect(() => {
-    if (id) {
-      const fetchGoal = async () => {
-        try {
-          const response = await fetch(`/api/goals/${id}`);
-          if (!response.ok) {
-            throw new Error("Failed to fetch goal");
-          }
-          const data = await response.json();
-          setTitle(data.title);
-          setDescription(data.description);
-          setSteps(data.steps);
-        } catch (error) {
-          console.error("Error fetching goal:", error);
-        }
-      };
-      fetchGoal();
-    }
+    if (!id) return;
+    const fetchGoal = async () => {
+      try {
+        const response = await fetch(`/api/goals/${id}`);
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const data = await response.json();
+        setTitle(data.title);
+        setDescription(data.description);
+        setSteps(data.steps?.length ? data.steps : [{ description: "", completed: false }]);
+      } catch (error) {
+        console.error("Error fetching goal:", error);
+        setErrors({ load: "This goal didn't load. Go back to the list and try again." });
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchGoal();
   }, [id]);
 
-  const handleStepChange = (index, event) => {
-    const { name, value, type, checked } = event.target;
-    const newSteps = steps.map((step, stepIndex) => {
-      if (index !== stepIndex) return step;
-      return {
-        ...step,
-        [name]: type === "checkbox" ? checked : value,
-      };
-    });
-    setSteps(newSteps);
-  };
-
-  const handleAddStep = () => {
-    setSteps([...steps, { description: "", completed: false }]);
-  };
-
-  const handleRemoveStep = (index) => {
-    if (steps.length > 1) {
-      const newSteps = steps.filter((_, stepIndex) => stepIndex !== index);
-      setSteps(newSteps);
+  useEffect(() => {
+    if (focusNewStep.current) {
+      lastStepRef.current?.focus();
+      focusNewStep.current = false;
     }
+  }, [steps.length]);
+
+  const updateStep = (index, patch) => {
+    setSteps((prev) => prev.map((step, i) => (i === index ? { ...step, ...patch } : step)));
+    setErrors((prev) => ({ ...prev, steps: "" }));
   };
 
-  const validateStep = (step) => {
-    const newErrors = {};
-    if (step === 1) {
-      if (!title) newErrors.title = "Title is required";
-      if (!description) newErrors.description = "Description is required";
-    } else if (step === 2) {
-      const emptySteps = steps.filter(s => !s.description.trim());
-      if (emptySteps.length > 0) newErrors.steps = "All steps must have a description";
-    }
-    setErrors(newErrors);
-    return Object.keys(newErrors).length === 0;
+  const addStep = () => {
+    focusNewStep.current = true;
+    setSteps((prev) => [...prev, { description: "", completed: false }]);
   };
 
-  const handleNext = () => {
-    if (validateStep(currentStep)) {
-      setCurrentStep(currentStep + 1);
-    }
+  const removeStep = (index) => {
+    setSteps((prev) => (prev.length > 1 ? prev.filter((_, i) => i !== index) : prev));
   };
 
-  const handleBack = () => {
-    setCurrentStep(currentStep - 1);
-    setErrors({});
+  const validate = () => {
+    const next = {};
+    if (!title.trim()) next.title = "Give the goal a title.";
+    if (!description.trim()) next.description = "Say in a sentence what done looks like.";
+    if (steps.some((s) => !s.description.trim())) next.steps = "Every step needs a description, or remove the empty ones.";
+    setErrors(next);
+    return Object.keys(next).length === 0;
   };
 
-  const handleSubmit = async () => {
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+    if (!validate()) return;
+    setSaving(true);
     try {
-      setLoading(true);
-      const method = id ? "PUT" : "POST";
-      const url = id ? `/api/goals/${id}` : "/api/goals";
-      const response = await fetch(url, {
-        method: method,
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ title, description, steps }),
+      const response = await fetch(id ? `/api/goals/${id}` : "/api/goals", {
+        method: id ? "PUT" : "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ title: title.trim(), description: description.trim(), steps }),
       });
-      if (response.ok) {
-        navigate("/goalsTable");
-      } else {
-        console.error("Failed to save goal");
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({}));
+        throw new Error(data.message || data.error || `HTTP ${response.status}`);
       }
+      navigate("/goalsTable");
     } catch (error) {
-      console.error("Error:", error);
-    } finally {
-      setLoading(false);
+      console.error("Error saving goal:", error);
+      setErrors({ submit: `The goal wasn't saved: ${error.message}` });
+      setSaving(false);
     }
   };
 
-  const calculateProgress = () => {
-    const completed = steps.filter(s => s.completed).length;
-    return steps.length > 0 ? Math.round((completed / steps.length) * 100) : 0;
-  };
+  if (loading) return <LoadingSpinner message="Loading the goal…" />;
 
-  const slideVariants = {
-    enter: (direction) => ({
-      x: direction > 0 ? 1000 : -1000,
-      opacity: 0
-    }),
-    center: {
-      x: 0,
-      opacity: 1
-    },
-    exit: (direction) => ({
-      x: direction < 0 ? 1000 : -1000,
-      opacity: 0
-    })
-  };
+  const done = steps.filter((s) => s.completed).length;
 
   return (
-    <div className="container mx-auto p-4 md:p-8">
-      {/* Header */}
-      <motion.div
-        initial={{ opacity: 0, y: -20 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="flex flex-col items-center text-center mb-8"
-      >
-        <motion.div
-          className="inline-block mb-4"
-          whileHover={{ scale: 1.05 }}
-        >
-          <span className="badge badge-lg bg-warning text-black shadow-soft px-6 py-3">
-            <BiTargetLock className="mr-2" size={20} />
-            {id ? "Edit Your Goal" : "Set New Goal"}
-          </span>
-        </motion.div>
-
-        <h1 className="text-3xl md:text-4xl font-bold mb-4">
-          {id ? "Refine Your" : "Create a New"} <span className="gradient-text-fixed">Goal</span>
+    <div className="px-5 md:px-8 pt-10 md:pt-14 pb-24">
+      <SEO title={id ? "Edit goal" : "New goal"} description="Admin: edit a goal." />
+      <div className="mx-auto max-w-3xl">
+        <Link to="/goalsTable" className="sb-link font-bold text-sm inline-flex items-center gap-1.5">
+          <BiArrowBack aria-hidden="true" /> All goals
+        </Link>
+        <h1 className="font-display font-extrabold text-4xl md:text-5xl leading-tight mt-6" style={{ fontStretch: "108%" }}>
+          {id ? "Edit goal" : "New goal"}
         </h1>
+        {errors.load && <p role="alert" className="sb-error-text mt-4">{errors.load}</p>}
 
-        {/* Progress Indicator */}
-        <div className="flex items-center justify-center gap-4 mb-6">
-          <div className={`flex items-center justify-center w-10 h-10 rounded-full font-bold ${currentStep >= 1 ? 'bg-primary text-white' : 'bg-base-300 text-base-content'}`}>
-            1
-          </div>
-          <div className={`w-12 h-1 ${currentStep >= 2 ? 'bg-primary' : 'bg-base-300'}`}></div>
-          <div className={`flex items-center justify-center w-10 h-10 rounded-full font-bold ${currentStep >= 2 ? 'bg-primary text-white' : 'bg-base-300 text-base-content'}`}>
-            2
-          </div>
-          <div className={`w-12 h-1 ${currentStep >= 3 ? 'bg-primary' : 'bg-base-300'}`}></div>
-          <div className={`flex items-center justify-center w-10 h-10 rounded-full font-bold ${currentStep >= 3 ? 'bg-primary text-white' : 'bg-base-300 text-base-content'}`}>
-            3
-          </div>
-        </div>
-
-        <p className="text-sm text-base-content/60">
-          Step {currentStep} of 3: {currentStep === 1 ? "Basic Information" : currentStep === 2 ? "Action Steps" : "Review & Save"}
-        </p>
-      </motion.div>
-
-      {/* Wizard Steps */}
-      <div className="max-w-2xl mx-auto">
-        <AnimatePresence mode="wait" custom={currentStep}>
-          {/* Step 1: Title & Description */}
-          {currentStep === 1 && (
-            <motion.div
-              key="step1"
-              custom={currentStep}
-              variants={slideVariants}
-              initial="enter"
-              animate="center"
-              exit="exit"
-              transition={{ duration: 0.3 }}
-              className="card bg-base-100 dark:bg-base-200 p-8 rounded-soft shadow-soft-lg border border-base-300 space-y-6"
-            >
-              <h2 className="text-2xl font-bold text-center text-base-content flex items-center justify-center gap-2">
-                <FaFire className="text-accent" />
-                Basic Information
-              </h2>
-
-              <div className="form-control w-full">
-                <label className="label">
-                  <span className="label-text font-bold text-base-content">Goal Title</span>
-                </label>
-                <input
-                  type="text"
-                  placeholder="e.g., Master React in 30 Days"
-                  className="input input-bordered w-full rounded-soft text-lg"
-                  value={title}
-                  onChange={(e) => {
-                    setTitle(e.target.value);
-                    setErrors((prevErrors) => ({ ...prevErrors, title: "" }));
-                  }}
-                />
-                {errors.title && (
-                  <label className="label">
-                    <span className="label-text-alt text-error">{errors.title}</span>
-                  </label>
-                )}
-              </div>
-
-              <div className="form-control w-full">
-                <label className="label">
-                  <span className="label-text font-bold text-base-content">Description</span>
-                </label>
-                <textarea
-                  placeholder="Describe your goal and why it matters to you..."
-                  className="textarea textarea-bordered w-full rounded-soft h-32"
-                  value={description}
-                  onChange={(e) => {
-                    setDescription(e.target.value);
-                    setErrors((prevErrors) => ({ ...prevErrors, description: "" }));
-                  }}
-                />
-                {errors.description && (
-                  <label className="label">
-                    <span className="label-text-alt text-error">{errors.description}</span>
-                  </label>
-                )}
-              </div>
-            </motion.div>
-          )}
-
-          {/* Step 2: Action Steps */}
-          {currentStep === 2 && (
-            <motion.div
-              key="step2"
-              custom={currentStep}
-              variants={slideVariants}
-              initial="enter"
-              animate="center"
-              exit="exit"
-              transition={{ duration: 0.3 }}
-              className="card bg-base-100 dark:bg-base-200 p-8 rounded-soft shadow-soft-lg border border-base-300 space-y-6"
-            >
-              <h2 className="text-2xl font-bold text-center text-base-content flex items-center justify-center gap-2">
-                <BiTask className="text-primary" />
-                Action Steps
-              </h2>
-
-              <p className="text-center text-base-content/60 text-sm">
-                Break down your goal into actionable steps. You can add or remove steps as needed.
-              </p>
-
-              {errors.steps && (
-                <div className="alert alert-error">
-                  <span>{errors.steps}</span>
-                </div>
-              )}
-
-              <div className="space-y-4">
-                <AnimatePresence>
-                  {steps.map((step, index) => (
-                    <motion.div
-                      key={index}
-                      initial={{ opacity: 0, x: -20 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      exit={{ opacity: 0, x: -20 }}
-                      transition={{ delay: index * 0.05 }}
-                      className="flex items-center gap-3"
-                    >
-                      <div className="flex-1 flex items-center gap-3 p-3 bg-base-200 dark:bg-base-300 rounded-soft">
-                        <input
-                          type="checkbox"
-                          name="completed"
-                          className="checkbox checkbox-primary"
-                          checked={step.completed}
-                          onChange={(e) => handleStepChange(index, e)}
-                        />
-                        <input
-                          type="text"
-                          name="description"
-                          className="input input-ghost flex-1 bg-transparent"
-                          placeholder={`Step ${index + 1}: What needs to be done?`}
-                          value={step.description}
-                          onChange={(e) => handleStepChange(index, e)}
-                        />
-                      </div>
-                      {steps.length > 1 && (
-                        <motion.button
-                          type="button"
-                          whileHover={{ scale: 1.1 }}
-                          whileTap={{ scale: 0.9 }}
-                          className="btn btn-circle btn-sm btn-error shadow-soft"
-                          onClick={() => handleRemoveStep(index)}
-                        >
-                          <BiTrash />
-                        </motion.button>
-                      )}
-                    </motion.div>
-                  ))}
-                </AnimatePresence>
-              </div>
-
-              <motion.button
-                type="button"
-                whileHover={{ scale: 1.05 }}
-                whileTap={{ scale: 0.95 }}
-                className="btn btn-primary btn-sm rounded-soft shadow-soft hover:shadow-soft-lg w-full"
-                onClick={handleAddStep}
-              >
-                <BsPlus size={20} /> Add Another Step
-              </motion.button>
-            </motion.div>
-          )}
-
-          {/* Step 3: Review */}
-          {currentStep === 3 && (
-            <motion.div
-              key="step3"
-              custom={currentStep}
-              variants={slideVariants}
-              initial="enter"
-              animate="center"
-              exit="exit"
-              transition={{ duration: 0.3 }}
-              className="card bg-base-100 dark:bg-base-200 p-8 rounded-soft shadow-soft-lg border border-base-300 space-y-6"
-            >
-              <h2 className="text-2xl font-bold text-center text-base-content">Review Your Goal</h2>
-
-              {/* Progress Preview (only for edit mode) */}
-              {id && (
-                <motion.div
-                  className="bg-gradient-to-br from-secondary/20 to-error/20 p-6 rounded-soft border border-base-300 shadow-soft-lg"
-                  initial={{ scale: 0.9 }}
-                  animate={{ scale: 1 }}
-                >
-                  <div className="flex items-center justify-between mb-2">
-                    <h3 className="font-bold text-lg text-base-content">Current Progress</h3>
-                    <span className="text-2xl font-bold text-secondary">{calculateProgress()}%</span>
-                  </div>
-                  <div className="w-full bg-base-300 dark:bg-base-700 rounded-full h-4 overflow-hidden">
-                    <motion.div
-                      className="h-full bg-gradient-to-r from-secondary to-error rounded-full"
-                      initial={{ width: 0 }}
-                      animate={{ width: `${calculateProgress()}%` }}
-                      transition={{ duration: 1 }}
-                    />
-                  </div>
-                </motion.div>
-              )}
-
-              {/* Preview */}
-              <div className="space-y-4">
-                <div>
-                  <h3 className="text-sm font-bold text-base-content/60 mb-1">GOAL TITLE</h3>
-                  <p className="text-xl font-bold text-base-content">{title}</p>
-                </div>
-
-                <div>
-                  <h3 className="text-sm font-bold text-base-content/60 mb-1">DESCRIPTION</h3>
-                  <p className="text-base-content">{description}</p>
-                </div>
-
-                <div>
-                  <h3 className="text-sm font-bold text-base-content/60 mb-2">ACTION STEPS ({steps.length})</h3>
-                  <ul className="space-y-2">
-                    {steps.map((step, index) => (
-                      <li key={index} className="flex items-start gap-3 p-3 bg-base-200 dark:bg-base-300 rounded-soft">
-                        <div className={`checkbox checkbox-sm ${step.completed ? 'checkbox-primary' : ''}`}>
-                          {step.completed && <span>✓</span>}
-                        </div>
-                        <span className={`flex-1 ${step.completed ? 'line-through opacity-60' : ''}`}>
-                          {step.description}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
-
-        {/* Navigation Buttons */}
-        <div className="flex justify-between items-center mt-8">
-          <div>
-            {currentStep > 1 ? (
-              <motion.button
-                whileHover={{ scale: 1.05 }}
-                whileTap={{ scale: 0.95 }}
-                type="button"
-                className="btn btn-outline rounded-soft shadow-soft"
-                onClick={handleBack}
-              >
-                <BsArrowLeft /> Back
-              </motion.button>
-            ) : (
-              <motion.button
-                whileHover={{ scale: 1.05 }}
-                whileTap={{ scale: 0.95 }}
-                type="button"
-                className="btn btn-outline rounded-soft shadow-soft"
-                onClick={() => navigate("/manager")}
-              >
-                <BsArrowLeft /> Cancel
-              </motion.button>
-            )}
+        <form onSubmit={handleSubmit} noValidate className="mt-8 space-y-8">
+          <div className="sb-block p-6 md:p-8 space-y-6">
+            <div>
+              <label htmlFor="goal-title" className="sb-label">Title</label>
+              <input
+                id="goal-title"
+                type="text"
+                className="sb-input font-display font-bold text-lg"
+                value={title}
+                aria-invalid={Boolean(errors.title)}
+                aria-describedby={errors.title ? "goal-title-error" : undefined}
+                onChange={(e) => { setTitle(e.target.value); setErrors((p) => ({ ...p, title: "" })); }}
+              />
+              {errors.title && <p id="goal-title-error" role="alert" className="sb-error-text">{errors.title}</p>}
+            </div>
+            <div>
+              <label htmlFor="goal-description" className="sb-label">What done looks like</label>
+              <textarea
+                id="goal-description"
+                rows={3}
+                className="sb-input"
+                value={description}
+                aria-invalid={Boolean(errors.description)}
+                aria-describedby={errors.description ? "goal-description-error" : undefined}
+                onChange={(e) => { setDescription(e.target.value); setErrors((p) => ({ ...p, description: "" })); }}
+              />
+              {errors.description && <p id="goal-description-error" role="alert" className="sb-error-text">{errors.description}</p>}
+            </div>
           </div>
 
-          <div>
-            {currentStep < 3 ? (
-              <motion.button
-                whileHover={{ scale: 1.05 }}
-                whileTap={{ scale: 0.95 }}
-                type="button"
-                className="btn btn-primary rounded-soft shadow-soft-lg"
-                onClick={handleNext}
-              >
-                Next <BsArrowRight />
-              </motion.button>
-            ) : (
-              <motion.button
-                whileHover={{ scale: 1.05 }}
-                whileTap={{ scale: 0.95 }}
-                type="button"
-                className="btn btn-success rounded-soft shadow-soft-lg text-white"
-                onClick={handleSubmit}
-                disabled={loading}
-              >
-                {loading ? (
-                  <span className="loading loading-spinner"></span>
-                ) : (
-                  <>
-                    <BsCheck2All size={20} />
-                    {id ? "Update Goal" : "Create Goal"}
-                  </>
-                )}
-              </motion.button>
-            )}
+          <fieldset className="sb-block p-6 md:p-8" aria-describedby={errors.steps ? "goal-steps-error" : undefined}>
+            <legend className="sr-only">Steps</legend>
+            <div className="flex flex-wrap items-baseline justify-between gap-4">
+              <h2 className="font-display font-extrabold text-2xl" aria-hidden="true">Steps</h2>
+              <p className="tnum text-sm font-bold" style={{ color: "var(--sb-muted)" }}>{done} of {steps.length} done</p>
+            </div>
+            <p className="sb-hint mt-1">Each step is a brick. Tick it when it&rsquo;s done.</p>
+
+            <ol className="mt-5 space-y-3">
+              {steps.map((step, index) => (
+                <li key={step._id || index} className="flex items-center gap-3">
+                  <input
+                    type="checkbox"
+                    className="w-5 h-5 shrink-0 accent-current"
+                    checked={Boolean(step.completed)}
+                    aria-label={`Step ${index + 1} done`}
+                    onChange={(e) => updateStep(index, { completed: e.target.checked })}
+                  />
+                  <label htmlFor={`goal-step-${index}`} className="sr-only">Step {index + 1}</label>
+                  <input
+                    id={`goal-step-${index}`}
+                    ref={index === steps.length - 1 ? lastStepRef : undefined}
+                    type="text"
+                    className="sb-input flex-1"
+                    value={step.description}
+                    aria-invalid={Boolean(errors.steps) && !step.description.trim()}
+                    style={step.completed ? { textDecoration: "line-through", color: "var(--sb-muted)" } : undefined}
+                    onChange={(e) => updateStep(index, { description: e.target.value })}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        if (index === steps.length - 1) addStep();
+                      }
+                    }}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => removeStep(index)}
+                    disabled={steps.length === 1}
+                    aria-label={`Remove step ${index + 1}`}
+                    className="sb-block sb-block-sm sb-press sb-btn sb-btn-sm shrink-0"
+                  >
+                    <BiTrash aria-hidden="true" size={16} />
+                  </button>
+                </li>
+              ))}
+            </ol>
+            {errors.steps && <p id="goal-steps-error" role="alert" className="sb-error-text">{errors.steps}</p>}
+            <button type="button" onClick={addStep} className="sb-block sb-press sb-btn mt-5">
+              <BiPlus aria-hidden="true" size={18} /> Add a step
+            </button>
+          </fieldset>
+
+          {errors.submit && <p role="alert" className="sb-error-text">{errors.submit}</p>}
+
+          <div className="flex justify-between items-center gap-4">
+            <button type="button" onClick={() => navigate("/goalsTable")} className="sb-block sb-press sb-btn">
+              Cancel
+            </button>
+            <button type="submit" disabled={saving} className="sb-block sb-press sb-action sb-btn">
+              {saving ? "Saving…" : id ? "Save changes" : "Create goal"}
+            </button>
           </div>
-        </div>
+        </form>
       </div>
     </div>
   );

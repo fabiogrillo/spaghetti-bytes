@@ -2,18 +2,23 @@
 <html lang="en">
 
 <head>
-  <!-- Google tag (gtag.js) -->
-  <script async src="https://www.googletagmanager.com/gtag/js?id=G-DQTSBB55KE"></script>
   <script>
-    window.dataLayer = window.dataLayer || [];
-    function gtag() { dataLayer.push(arguments); }
-    gtag('js', new Date());
-    gtag('config', 'G-DQTSBB55KE');
+    // Apply the saved (or system) theme before first paint: no light flash
+    // for dark-mode readers. ThemeToggle keeps it in sync afterwards.
+    (function () {
+      try {
+        var saved = localStorage.getItem('theme');
+        var dark = saved ? /^(dark|midnight|night)$/.test(saved)
+          : window.matchMedia('(prefers-color-scheme: dark)').matches;
+        document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+      } catch (e) {}
+    })();
   </script>
+  <!-- Google Analytics loads only after consent: see src/utils/consent.js -->
 
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Spaghetti Bytes - Where Code Meets Creativity</title>
+  <title>Spaghetti Bytes: long reads on ML, data and building software</title>
 
   <!-- Favicons. SVG first: browsers that support it pick it and get a sharp
        icon at every size. favicon.ico stays last as the legacy fallback. -->
@@ -25,25 +30,37 @@
   <link rel="manifest" href="/site.webmanifest" />
 
   <meta name="description"
-    content="A cartoon-themed technical blog where code meets creativity. Untangling spaghetti code, one byte at a time!" />
+    content="Long reads on machine learning, data infrastructure and the craft of building software, by Fabio Grillo. Untangling code, one byte at a time." />
+  <!-- Google Search Console ownership check (property https://www.spaghettibytes.blog/) -->
+  <meta name="google-site-verification" content="4D-M8NNaB2yVXb5gvj9O1ZvZgl0_yE7YF5b1dpthsEc" />
   <meta name="keywords"
     content="technical blog, programming, software engineering, data engineering, React, Node.js, MongoDB" />
-  <meta property="og:title" content="Spaghetti Bytes - Where Code Meets Creativity" />
+  <meta property="og:title" content="Spaghetti Bytes: long reads on ML, data and building software" />
   <meta property="og:description"
-    content="A cartoon-themed technical blog where code meets creativity. Untangling spaghetti code, one byte at a time!" />
+    content="Long reads on machine learning, data infrastructure and the craft of building software, by Fabio Grillo. Untangling code, one byte at a time." />
   <meta property="og:type" content="website" />
-  <meta property="og:url" content="https://spaghettibytes.blog" />
-  <meta property="og:image" content="/og-image.png" />
+  <meta property="og:image" content="https://www.spaghettibytes.blog/og-image.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:image" content="https://www.spaghettibytes.blog/og-image.png" />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="Spaghetti Bytes - Where Code Meets Creativity" />
+  <meta name="twitter:title" content="Spaghetti Bytes: long reads on ML, data and building software" />
   <meta name="twitter:description"
-    content="A cartoon-themed technical blog where code meets creativity. Untangling spaghetti code, one byte at a time!" />
+    content="Long reads on machine learning, data infrastructure and the craft of building software, by Fabio Grillo. Untangling code, one byte at a time." />
   <meta name="author" content="Fabio Grillo" />
   <meta name="robots" content="index, follow" />
-  <link rel="canonical" href="https://spaghettibytes.blog" />
+  <!-- canonical and og:url are set per page by Components/SEO.jsx -->
 </head>
 
 <body>
+  <!--
+    THESIS: The blog is a building set: topics are coloured blocks, posts snap into a modular grid, goals stack as towers. Refuses the gradient SaaS landing and the neon terminal blog.
+    OWN-WORLD: Putty baseplate #DFD9CB, ink #1E1E16 outlines (2px), flat lacquered fills from the logo: yellow #EAB73A, blue #3E94AD, green #64A552 carry topics; red #D8494B is reserved for actions. Hard isometric extrusion, never blur. Archivo (wide, heavy) for labels and headings, Atkinson Hyperlegible Next for reading, JetBrains Mono for code only.
+    STORY: A developer lands on a post, reads it in a still column, sees who wrote it and what else is in the set, and subscribes or follows the goals tower.
+    FIRST VIEWPORT: Name and one plain sentence about who writes and what about, left; the logo's block stack, right; newest posts begin as blocks before the fold. Primary action: read the newest post.
+    FORM: Building-block set (Bauhaus building game), grounded candidate 6 of 7, seed 75c87799.
+    FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance
+  -->
   <noscript>Untangling code, one byte at a time.</noscript>
   <div id="root"></div>
   <script type="module" src="/src/index.jsx"></script>
