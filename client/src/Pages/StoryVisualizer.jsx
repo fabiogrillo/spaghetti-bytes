@@ -258,12 +258,11 @@ const StoryVisualizer = () => {
 
             <div className="sb-block p-5 flex gap-4 items-start">
               <img
-                src="/android-chrome-192x192.png"
+                src="/logo.svg"
                 alt=""
                 width="56"
                 height="56"
-                className="w-14 h-14 rounded-block border-2 shrink-0"
-                style={{ borderColor: "var(--sb-outline)" }}
+                className="w-14 h-14 shrink-0"
               />
               <div>
                 <p className="font-display font-extrabold text-lg">Written by Fabio Grillo</p>

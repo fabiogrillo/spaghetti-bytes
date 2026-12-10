@@ -136,7 +136,7 @@ Flat, slightly warm, printed-material colour: no gradients, no tints of tints.
 ### Primary
 - **Action Red** (#C94143): the one colour that means "press this". Primary buttons (Subscribe, Read the blog, Try again, Save). White text at 4.9:1. Never a topic, never decoration.
 - **Link Red** (#A82B28 on putty, #F08A85 on charcoal): inline links in running text, underlined.
-- **Logo Red** (#D8494B): lives only inside the logo artwork. It fails AA with white text, which is why actions use Action Red.
+- **Logo Red** (#D8494B): lives only inside the mark (`public/logo.svg`, top slab). It fails AA with white text, which is why actions use Action Red.
 
 ### Secondary: the topic families
 - **Block Yellow** (#EAB73A): AI & ML.
@@ -216,6 +216,8 @@ Depth is physical, not atmospheric: a hard, unblurred offset shadow in the extru
 - **PostBlock** (`Components/PostBlock.jsx`): a whole-block link filled with the post's topic colour: family label, title, optional summary, spec line. Shows "N% read" and a notch on the right edge when the reader is partway through.
 - **Primary action**: `sb-block sb-press sb-action`, 2.75–3rem tall, Archivo bold. At most one per view.
 - **Neutral button / chip**: `sb-block sb-block-sm sb-press`; pressed state (`aria-pressed`) takes the relevant fill.
+- **Mark**: `public/logo.svg`, four slabs bottom to top green, blue, yellow, red, each nudged a couple of units sideways. Used unframed (no block around it); the wordmark beside it is Archivo 800 at 112% width.
+- **Social links**: brand marks keep their brand colour (LinkedIn #0A66C2, #70B5F9 at night); GitHub and Medium are monochrome brands and stay ink.
 - **Navigation**: plain Archivo links; the current page is an ink block (`aria-current="page"`). Mobile menu is a panel under the bar, not a drawer.
 - **Newsletter**: heading, one-line promise ("One email when a new post is out"), labelled email field, red Subscribe; errors appear under the field and clear on edit; success tells the reader to confirm by email.
 - **Reading progress**: a 3px ink line at the top of the viewport, `scaleX` only. Position is saved per post (`hooks/useReadingPosition.js`) and offered back as "Pick up where you left off".

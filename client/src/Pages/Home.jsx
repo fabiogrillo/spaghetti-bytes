@@ -97,12 +97,11 @@ const Home = () => {
         </div>
         <div className="hidden md:block">
           <img
-            src="/logo.png"
-            alt="The Spaghetti Bytes mark: a stack of coloured blocks"
+            src="/logo.svg"
+            alt="The Spaghetti Bytes mark: four coloured blocks stacked slightly out of line"
             width="288"
             height="288"
-            className="w-72 h-72 sb-block"
-            style={{ padding: 0 }}
+            className="w-72 h-72"
           />
         </div>
       </section>

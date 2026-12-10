@@ -44,7 +44,7 @@ A single engineer writing detailed technical posts without taking himself too se
 ## Brand Commitments
 
 - Name: **Spaghetti Bytes**.
-- **The logo (`client/public/logo.png`) is binding**: an isometric "pasta machine made of circuit blocks" drawn with flat yellow, red, blue and green fills and black outlines on a warm cream ground. The redesign must start from it and stay consistent with it.
+- **The logo is `client/public/logo.svg`**: four isometric slabs (red, yellow, blue, green, black outlines) stacked slightly out of line. It replaced the earlier raster "pasta machine" in December 2026, keeping its colours. Favicons, app icons and `og-image.png` are rendered from the SVG; change the SVG first, then re-render them.
 - Voice: technical and precise, with self-irony; playful but never at the expense of clarity.
 
 ## Evidence on Hand

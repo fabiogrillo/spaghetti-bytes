@@ -12,7 +12,7 @@ const SEO = ({
 }) => {
   const siteName = 'Spaghetti Bytes';
   const defaultDescription = 'A tech blog about software engineering, machine learning, and untangling complex code problems. Written by a developer on the journey to FAANG.';
-  const defaultImage = '/og-image.png'; // You should create this image
+  const defaultImage = '/og-image.png'; // 1200x630, rendered from public/logo.svg
   const siteUrl = SITE_URL;
 
   const seo = {
