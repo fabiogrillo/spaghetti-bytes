@@ -11,7 +11,7 @@ const EMAIL = "spaghettibytes.blog@gmail.com";
 
 const ELSEWHERE = [
   { href: "https://github.com/fabiogrillo", label: "GitHub", note: "Code from the posts, and the blog itself", Icon: FaGithub },
-  { href: "https://www.linkedin.com/in/fabgrillo", label: "LinkedIn", note: "Work, and the occasional post", Icon: FaLinkedinIn },
+  { href: "https://www.linkedin.com/in/fabgrillo", label: "LinkedIn", note: "Work, and the occasional post", Icon: FaLinkedinIn, brand: "sb-brand-linkedin" },
   { href: "https://medium.com/@fgrillo123", label: "Medium", note: "Older writing", Icon: FaMedium },
 ];
 
@@ -105,11 +105,11 @@ const Contacts = () => {
           <section aria-labelledby="elsewhere-heading" className="sb-block p-6 md:p-8">
             <h2 id="elsewhere-heading" className="font-display font-extrabold text-xl">Elsewhere</h2>
             <ul className="mt-4 divide-y-2" style={{ borderColor: "var(--sb-outline)" }}>
-              {ELSEWHERE.map(({ href, label, note, Icon }) => (
+              {ELSEWHERE.map(({ href, label, note, Icon, brand }) => (
                 <li key={label} className="py-3 first:pt-0 last:pb-0" style={{ borderColor: "var(--sb-outline)" }}>
                   <a href={href} target="_blank" rel="noopener noreferrer" className="group flex items-center gap-3 no-underline">
                     <span className="sb-block-sm inline-flex items-center justify-center w-10 h-10 border-2 rounded-block shrink-0" style={{ borderColor: "var(--sb-outline)" }}>
-                      <Icon aria-hidden="true" size={18} />
+                      <Icon aria-hidden="true" size={18} className={brand} />
                     </span>
                     <span>
                       <span className="font-bold block group-hover:underline underline-offset-4">{label}</span>

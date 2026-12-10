@@ -30,7 +30,7 @@ const ShareButtons = ({ url, title }) => {
         rel="noopener noreferrer"
         aria-label="Share on LinkedIn"
       >
-        <FaLinkedinIn aria-hidden="true" />
+        <FaLinkedinIn aria-hidden="true" className="sb-brand-linkedin" />
       </a>
       <a
         className={square}

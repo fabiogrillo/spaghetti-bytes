@@ -1,4 +1,5 @@
 import { Helmet } from 'react-helmet-async';
+import { SITE_URL } from '../utils/site';
 
 const SEO = ({
   title,
@@ -12,7 +13,7 @@ const SEO = ({
   const siteName = 'Spaghetti Bytes';
   const defaultDescription = 'A tech blog about software engineering, machine learning, and untangling complex code problems. Written by a developer on the journey to FAANG.';
   const defaultImage = '/og-image.png'; // You should create this image
-  const siteUrl = import.meta.env.VITE_SITE_URL || 'https://spaghettibytes.blog';
+  const siteUrl = SITE_URL;
 
   const seo = {
     title: title ? `${title} | ${siteName}` : siteName,

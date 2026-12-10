@@ -51,6 +51,12 @@
   .sb-brick-stalled { --sb-block: theme('colors.base-300'); color: theme('colors.base-content'); }
   [data-theme="dark"] .sb-brick-stalled { --sb-block: #5A5749; }
 
+  /* Brand marks keep their brand colour. GitHub and Medium are black/white
+     brands, so they stay ink. LinkedIn blue: 5.0:1 on putty; the lighter
+     dark-mode blue LinkedIn itself uses: 7.4:1 on charcoal. */
+  .sb-brand-linkedin { color: #0A66C2; }
+  [data-theme="dark"] .sb-brand-linkedin { color: #70B5F9; }
+
   /* Ink fill (a selected neutral control): inverts with the theme */
   .sb-fill-ink { --sb-block: var(--sb-ink); color: theme('colors.base-100'); }
 

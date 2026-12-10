@@ -1,6 +1,5 @@
 import { Link } from "react-router-dom";
 import { FaGithub, FaLinkedinIn, FaMedium } from "react-icons/fa6";
-import { BiRss } from "react-icons/bi";
 import Logo from "./Logo";
 import SupportNote, { supportEnabled } from "./SupportNote";
 
@@ -8,7 +7,7 @@ import SupportNote, { supportEnabled } from "./SupportNote";
 
 const ELSEWHERE = [
   { href: "https://github.com/fabiogrillo", label: "GitHub", Icon: FaGithub },
-  { href: "https://www.linkedin.com/in/fabgrillo", label: "LinkedIn", Icon: FaLinkedinIn },
+  { href: "https://www.linkedin.com/in/fabgrillo", label: "LinkedIn", Icon: FaLinkedinIn, brand: "sb-brand-linkedin" },
   { href: "https://medium.com/@fgrillo123", label: "Medium", Icon: FaMedium },
 ];
 
@@ -39,21 +38,16 @@ const Footer = () => (
             <li><Link to="/blog" className={quiet}>All posts</Link></li>
             <li><Link to="/goals" className={quiet}>Goals</Link></li>
             <li><a href="/#newsletter" className={quiet}>Newsletter</a></li>
-            <li>
-              <a href="/rss.xml" className={`${quiet} inline-flex items-center gap-1`}>
-                <BiRss aria-hidden="true" /> RSS feed
-              </a>
-            </li>
           </ul>
         </nav>
 
         <nav aria-labelledby="footer-elsewhere">
           <h2 id="footer-elsewhere" className={heading} style={{ fontStretch: "125%" }}>Elsewhere</h2>
           <ul className="space-y-2 text-sm">
-            {ELSEWHERE.map(({ href, label, Icon }) => (
+            {ELSEWHERE.map(({ href, label, Icon, brand }) => (
               <li key={label}>
                 <a href={href} target="_blank" rel="noopener noreferrer" className={`${quiet} inline-flex items-center gap-1.5`}>
-                  <Icon aria-hidden="true" /> {label}
+                  <Icon aria-hidden="true" className={brand} /> {label}
                 </a>
               </li>
             ))}

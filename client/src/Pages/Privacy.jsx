@@ -11,7 +11,7 @@ const Privacy = () => {
                 </h1>
             <div className="sb-article prose prose-lg max-w-measure mt-8 prose-headings:font-display prose-headings:font-extrabold">
                 <p className="tnum text-base" style={{ color: "var(--sb-muted)" }}>
-                    Last Updated: December 20, 2024
+                    Last updated: 10 December 2026
                 </p>
 
                 <h2>Data Controller
@@ -22,14 +22,14 @@ const Privacy = () => {
                 <div className="sb-block sb-block-sm p-4">
                     <p className="font-semibold mb-2 text-base-content">Fabio Grillo (Spaghetti Bytes)</p>
                     <p className="text-base-content">Email: <a href="mailto:spaghettibytes.blog@gmail.com" >spaghettibytes.blog@gmail.com</a></p>
-                    <p className="text-base-content">Website: <a href="https://spaghettibytes.blog" >https://spaghettibytes.blog</a></p>
+                    <p className="text-base-content">Website: <a href="https://www.spaghettibytes.blog">spaghettibytes.blog</a></p>
                 </div>
 
                 <h2>Legal Basis for Data Processing</h2>
                 <p>Under GDPR Article 6, I process your data based on:</p>
                 <ul>
-                    <li><strong>Consent (Art. 6.1.a):</strong> Newsletter subscriptions, non-essential cookies</li>
-                    <li><strong>Legitimate Interest (Art. 6.1.f):</strong> Analytics for improving user experience</li>
+                    <li><strong>Consent (Art. 6.1.a):</strong> Newsletter subscriptions and Google Analytics, which loads only after you allow it in the cookie banner</li>
+                    <li><strong>Legitimate Interest (Art. 6.1.f):</strong> Cookieless, aggregated page-view counts (Vercel Web Analytics) and server logs, to keep the site running and secure</li>
                 </ul>
 
                 <h2>Data Retention Policy
@@ -56,16 +56,15 @@ const Privacy = () => {
                 <ul>
                     <li>To improve blog content</li>
                     <li>To understand which items are most popular</li>
-                    <li>To answer your questions via chat</li>
+                    <li>To reply to emails you send me</li>
                     <li>To maintain your display preferences</li>
                 </ul>
 
                 <h2>3. Cookies</h2>
-                <p>I use three types of cookies:</p>
+                <p>The site stores two kinds of data in your browser:</p>
                 <ul>
-                    <li><strong>Essentials:</strong> For basic website functionality</li>
-                    <li><strong>Analytics:</strong> To understand how you use the site (Google Analytics)</li>
-                    <li><strong>Preferences:</strong> To save theme and other settings</li>
+                    <li><strong>Necessary:</strong> your theme, where you stopped reading a post, and your cookie choice (local storage, never sent to a server). Logging in to the admin area sets a session cookie.</li>
+                    <li><strong>Analytics:</strong> Google Analytics cookies, set only if you allow analytics. You can change this at any time from &ldquo;Cookie settings&rdquo; in the footer.</li>
                 </ul>
 
                 <h2>4. Your Rights</h2>
@@ -93,7 +92,7 @@ const Privacy = () => {
                     <div className="sb-block sb-block-sm p-4">
                         <h3 className="font-semibold text-lg mb-2 text-base-content">Vercel</h3>
                         <p className="text-sm text-base-content">
-                            <strong>Purpose:</strong> Website hosting<br/>
+                            <strong>Purpose:</strong> Website hosting and cookieless, aggregated page-view statistics (Web Analytics)<br/>
                             <strong>Data:</strong> Server logs, request metadata<br/>
                             <strong>Privacy:</strong> <a href="https://vercel.com/legal/privacy-policy" target="_blank" rel="noopener noreferrer" >Vercel Privacy Policy</a>
                         </p>

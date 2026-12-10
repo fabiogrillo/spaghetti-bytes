@@ -13,6 +13,7 @@ import useCopyCodeButton from "../hooks/useCopyCodeButton";
 import { useReadingPosition, isStarted } from "../hooks/useReadingPosition";
 import { postFamily, tagFamily, normalizeTag } from "../utils/topics";
 import { formatDate, isoDate, numberPosts } from "../utils/format";
+import { SITE_URL } from "../utils/site";
 
 // The article page: a still reading column. No entrance animations, no
 // floating widgets. The page ends on who wrote it, then the asks, then more
@@ -162,7 +163,7 @@ const StoryVisualizer = () => {
   const family = postFamily(story.tags);
   const readingTime = Math.max(1, Math.ceil(String(story.content || "").split(/\s+/).length / 200));
   const number = numbers[story._id];
-  const pageUrl = `https://spaghettibytes.blog/visualizer/${story._id}`;
+  const pageUrl = `${SITE_URL}/visualizer/${story._id}`;
   const crossPosted = [story.sharedOnDevTo && "Dev.to", story.sharedOnHashnode && "Hashnode"].filter(Boolean);
 
   return (
