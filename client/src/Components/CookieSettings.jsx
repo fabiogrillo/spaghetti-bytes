@@ -12,6 +12,13 @@ const CookieSettings = () => {
     });
     const [currentTheme, setCurrentTheme] = useState('modern');
 
+    // The footer's "Cookie settings" link opens this panel
+    useEffect(() => {
+        const open = () => setIsOpen(true);
+        window.addEventListener('sb:cookie-settings', open);
+        return () => window.removeEventListener('sb:cookie-settings', open);
+    }, []);
+
     useEffect(() => {
         const consent = localStorage.getItem('cookieConsent');
         if (consent) {

@@ -1,47 +1,45 @@
-import React, { useState, useEffect } from 'react';
-import { motion } from 'framer-motion';
+import { useEffect, useState } from 'react';
 import { BiSun, BiMoon } from 'react-icons/bi';
 
+// Light/dark switch. index.html applies the theme before first paint (saved
+// choice, else the system preference); this reads that and persists changes.
 const ThemeToggle = ({ className = '' }) => {
-    const getInitialTheme = () => {
-        const saved = localStorage.getItem('theme');
-        // Migrate any old theme names to light/dark
-        if (saved === 'dark' || saved === 'midnight' || saved === 'night') return 'dark';
-        return 'light';
-    };
+  const [theme, setTheme] = useState(
+    () => document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light'
+  );
 
-    const [theme, setTheme] = useState(getInitialTheme);
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', theme);
+  }, [theme]);
 
-    useEffect(() => {
-        document.documentElement.setAttribute('data-theme', theme);
-        localStorage.setItem('theme', theme);
-    }, [theme]);
+  // Several toggles can be mounted (header bar and mobile menu): follow the
+  // attribute so they all show the same state.
+  useEffect(() => {
+    const root = document.documentElement;
+    const observer = new MutationObserver(() =>
+      setTheme(root.getAttribute('data-theme') === 'dark' ? 'dark' : 'light'));
+    observer.observe(root, { attributes: true, attributeFilter: ['data-theme'] });
+    return () => observer.disconnect();
+  }, []);
 
-    const toggleTheme = () => {
-        setTheme(prev => prev === 'light' ? 'dark' : 'light');
-    };
+  const toggle = () => {
+    const next = theme === 'dark' ? 'light' : 'dark';
+    localStorage.setItem('theme', next);
+    setTheme(next);
+  };
 
-    const isDark = theme === 'dark';
-
-    return (
-        <motion.button
-            whileHover={{ scale: 1.05 }}
-            whileTap={{ scale: 0.95 }}
-            onClick={toggleTheme}
-            className={`btn btn-ghost btn-circle ${className}`}
-            title={`Switch to ${isDark ? 'Light' : 'Dark'} mode`}
-            aria-label={`Switch to ${isDark ? 'Light' : 'Dark'} mode`}
-        >
-            <motion.div
-                key={theme}
-                initial={{ rotate: -180, opacity: 0 }}
-                animate={{ rotate: 0, opacity: 1 }}
-                transition={{ duration: 0.3 }}
-            >
-                {isDark ? <BiMoon size={20} /> : <BiSun size={20} />}
-            </motion.div>
-        </motion.button>
-    );
+  const isDark = theme === 'dark';
+  return (
+    <button
+      type="button"
+      onClick={toggle}
+      aria-label={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
+      title={isDark ? 'Light theme' : 'Dark theme'}
+      className={`sb-block sb-block-sm sb-press inline-flex items-center justify-center w-10 h-10 ${className}`}
+    >
+      {isDark ? <BiSun aria-hidden="true" size={20} /> : <BiMoon aria-hidden="true" size={20} />}
+    </button>
+  );
 };
 
 export default ThemeToggle;
