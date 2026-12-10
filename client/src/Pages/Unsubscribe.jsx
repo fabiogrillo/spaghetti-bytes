@@ -1,192 +1,145 @@
-import React, { useState, useEffect } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
-import { motion } from 'framer-motion';
-import { BiEnvelope, BiCheck, BiError } from 'react-icons/bi';
+
+// Unsubscribe. With ?token= (the link in every email) it unsubscribes at once;
+// without one, it asks for the address and emails a fresh link.
+
+const Shell = ({ title, children }) => (
+  <div className="px-5 md:px-8 pt-12 md:pt-20 pb-24">
+    <div className="mx-auto max-w-lg">
+      <h1 className="font-display font-extrabold text-4xl md:text-5xl leading-[1.05] tracking-[-0.02em]" style={{ fontStretch: '108%' }}>
+        {title}
+      </h1>
+      {children}
+    </div>
+  </div>
+);
+
+const muted = { color: 'var(--sb-muted)' };
+
+const EmailForm = ({ intro }) => {
+  const [email, setEmail] = useState('');
+  const [status, setStatus] = useState('idle'); // idle | loading | success | error
+  const [message, setMessage] = useState('');
+  const inputId = useId();
+  const messageId = useId();
+
+  const submit = async (event) => {
+    event.preventDefault();
+    if (!email) return;
+    setStatus('loading');
+    try {
+      const response = await fetch('/api/newsletter/unsubscribe/request', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (response.ok) {
+        setStatus('success');
+        setMessage(data.message || 'If that address is subscribed, an unsubscribe link is on its way.');
+      } else {
+        setStatus('error');
+        setMessage(data.error || 'That didn’t work. Try again in a minute.');
+      }
+    } catch {
+      setStatus('error');
+      setMessage('No connection to the server. Check your network and try again.');
+    }
+  };
+
+  if (status === 'success') {
+    return <p role="status" className="sb-block p-5 mt-8 font-bold">{message}</p>;
+  }
+
+  return (
+    <form onSubmit={submit} className="sb-block p-6 mt-8">
+      <p style={muted}>{intro}</p>
+      <label htmlFor={inputId} className="block text-sm font-bold mt-4 mb-1.5">Email address</label>
+      <input
+        id={inputId}
+        type="email"
+        required
+        autoComplete="email"
+        value={email}
+        onChange={(event) => {
+          setEmail(event.target.value);
+          if (status === 'error') setStatus('idle');
+        }}
+        aria-invalid={status === 'error'}
+        aria-describedby={status === 'error' ? messageId : undefined}
+        disabled={status === 'loading'}
+        className="w-full h-11 px-3 rounded-block border-2 bg-base-100 text-base-content"
+        style={{ borderColor: 'var(--sb-outline)' }}
+      />
+      {status === 'error' && (
+        <p id={messageId} role="alert" className="mt-2 text-sm font-bold" style={{ color: 'var(--sb-link)' }}>{message}</p>
+      )}
+      <button
+        type="submit"
+        disabled={status === 'loading'}
+        className="sb-block sb-press sb-action h-11 px-5 mt-5 font-display font-bold disabled:opacity-70 disabled:cursor-wait"
+      >
+        {status === 'loading' ? 'Sending…' : 'Send me the link'}
+      </button>
+    </form>
+  );
+};
 
 const Unsubscribe = () => {
-    const [searchParams] = useSearchParams();
-    const token = searchParams.get('token');
+  const [searchParams] = useSearchParams();
+  const token = searchParams.get('token');
+  const [status, setStatus] = useState(token ? 'loading' : 'idle'); // loading | success | invalid | error
 
-    // Token flow state
-    const [tokenStatus, setTokenStatus] = useState('idle'); // idle, loading, success, error
-    const [tokenMessage, setTokenMessage] = useState('');
+  useEffect(() => {
+    if (!token) return;
+    setStatus('loading');
+    fetch(`/api/newsletter/unsubscribe/${encodeURIComponent(token)}`)
+      .then((response) => setStatus(response.ok ? 'success' : 'invalid'))
+      .catch(() => setStatus('error'));
+  }, [token]);
 
-    // Email form flow state
-    const [email, setEmail] = useState('');
-    const [formStatus, setFormStatus] = useState('idle'); // idle, loading, success, error
-    const [formMessage, setFormMessage] = useState('');
-
-    // If a token is present in the URL, process it automatically on mount
-    useEffect(() => {
-        if (!token) return;
-
-        const processToken = async () => {
-            setTokenStatus('loading');
-            try {
-                const response = await fetch(`/api/newsletter/unsubscribe/${token}`);
-                if (response.ok) {
-                    setTokenStatus('success');
-                    setTokenMessage("You've been successfully unsubscribed. We're sorry to see you go!");
-                } else {
-                    setTokenStatus('error');
-                    setTokenMessage("This link is invalid or has already been used.");
-                }
-            } catch {
-                setTokenStatus('error');
-                setTokenMessage("Network error. Please try again later.");
-            }
-        };
-
-        processToken();
-    }, [token]);
-
-    const handleEmailSubmit = async (e) => {
-        e.preventDefault();
-        if (!email) return;
-
-        setFormStatus('loading');
-        try {
-            const response = await fetch('/api/newsletter/unsubscribe/request', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ email })
-            });
-            const data = await response.json();
-
-            if (response.ok) {
-                setFormStatus('success');
-                setFormMessage(data.message);
-            } else {
-                setFormStatus('error');
-                setFormMessage(data.error || 'Something went wrong. Please try again.');
-            }
-        } catch {
-            setFormStatus('error');
-            setFormMessage('Network error. Please try again later.');
-        }
-    };
-
-    // ── Token flow ──────────────────────────────────────────────
-    if (token) {
-        return (
-            <div className="min-h-screen flex items-center justify-center p-4">
-                <motion.div
-                    initial={{ opacity: 0, y: 20 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    className="bg-white dark:bg-gray-800 p-8 rounded-soft shadow-soft-lg border border-base-300 max-w-md w-full text-center"
-                >
-                    {tokenStatus === 'loading' && (
-                        <>
-                            <span className="loading loading-spinner loading-lg text-error mb-4"></span>
-                            <p className="text-gray-600 dark:text-gray-300">Processing your request...</p>
-                        </>
-                    )}
-
-                    {tokenStatus === 'success' && (
-                        <>
-                            <div className="text-5xl mb-4">👋</div>
-                            <h1 className="text-2xl font-bold mb-2 dark:text-white">Unsubscribed</h1>
-                            <p className="text-gray-600 dark:text-gray-300 mb-6">{tokenMessage}</p>
-                            <Link to="/" className="btn bg-error text-white rounded-soft">
-                                Back to Spaghetti Bytes
-                            </Link>
-                        </>
-                    )}
-
-                    {tokenStatus === 'error' && (
-                        <>
-                            <BiError className="text-5xl text-error mx-auto mb-4" />
-                            <h1 className="text-2xl font-bold mb-2 dark:text-white">Invalid Link</h1>
-                            <p className="text-gray-600 dark:text-gray-300 mb-4">{tokenMessage}</p>
-                            <p className="text-sm text-gray-500 mb-6">
-                                Need to unsubscribe? Enter your email below.
-                            </p>
-                            <Link to="/unsubscribe" className="btn bg-error text-white rounded-soft">
-                                Try with email
-                            </Link>
-                        </>
-                    )}
-                </motion.div>
-            </div>
-        );
-    }
-
-    // ── Email form flow ──────────────────────────────────────────
+  if (!token) {
     return (
-        <div className="min-h-screen flex items-center justify-center p-4">
-            <motion.div
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                className="bg-white dark:bg-gray-800 p-8 rounded-soft shadow-soft-lg border border-base-300 max-w-md w-full"
-            >
-                <div className="text-center mb-6">
-                    <div className="text-5xl mb-4">📭</div>
-                    <h1 className="text-2xl font-bold dark:text-white">Unsubscribe</h1>
-                    <p className="text-gray-600 dark:text-gray-300 mt-2">
-                        Enter your email and we'll send you an unsubscribe link.
-                    </p>
-                </div>
-
-                {formStatus === 'success' ? (
-                    <motion.div
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        className="text-center"
-                    >
-                        <BiCheck className="text-5xl text-success mx-auto mb-4" />
-                        <p className="text-gray-700 dark:text-gray-300 mb-6">{formMessage}</p>
-                        <Link to="/" className="btn bg-error text-white rounded-soft">
-                            Back to Spaghetti Bytes
-                        </Link>
-                    </motion.div>
-                ) : (
-                    <form onSubmit={handleEmailSubmit} className="space-y-4">
-                        <div className="form-control">
-                            <label className="label">
-                                <span className="label-text flex items-center gap-2 text-gray-700 dark:text-gray-300">
-                                    <BiEnvelope className="text-error" />
-                                    Your email address
-                                </span>
-                            </label>
-                            <input
-                                type="email"
-                                value={email}
-                                onChange={(e) => setEmail(e.target.value)}
-                                placeholder="your@email.com"
-                                className="input input-bordered w-full rounded-soft"
-                                disabled={formStatus === 'loading'}
-                                required
-                            />
-                        </div>
-
-                        {formStatus === 'error' && (
-                            <p className="text-error text-sm">{formMessage}</p>
-                        )}
-
-                        <motion.button
-                            whileHover={{ scale: 1.02 }}
-                            whileTap={{ scale: 0.98 }}
-                            type="submit"
-                            disabled={formStatus === 'loading'}
-                            className="btn bg-error text-white w-full rounded-soft"
-                        >
-                            {formStatus === 'loading' ? (
-                                <span className="loading loading-spinner"></span>
-                            ) : (
-                                'Send unsubscribe link'
-                            )}
-                        </motion.button>
-
-                        <div className="text-center">
-                            <Link to="/" className="text-sm text-gray-500 hover:text-error">
-                                ← Back to Spaghetti Bytes
-                            </Link>
-                        </div>
-                    </form>
-                )}
-            </motion.div>
-        </div>
+      <Shell title="Unsubscribe">
+        <EmailForm intro="Enter the address you subscribed with and I'll email you a one-click unsubscribe link." />
+        <p className="mt-6"><Link to="/" className="sb-link font-bold">Back to Spaghetti Bytes</Link></p>
+      </Shell>
     );
+  }
+
+  if (status === 'loading') {
+    return (
+      <Shell title="Unsubscribing…">
+        <p role="status" className="text-xl mt-5" style={muted}>One moment.</p>
+      </Shell>
+    );
+  }
+
+  if (status === 'success') {
+    return (
+      <Shell title="You're unsubscribed">
+        <p className="text-xl leading-snug mt-5" style={muted}>
+          No more emails from Spaghetti Bytes. The posts are still here whenever you want them.
+        </p>
+        <p className="mt-8 flex flex-wrap gap-x-6 gap-y-2">
+          <Link to="/blog" className="sb-link font-bold">Read the blog</Link>
+          <Link to="/" className="sb-link font-bold">Home</Link>
+        </p>
+      </Shell>
+    );
+  }
+
+  return (
+    <Shell title={status === 'invalid' ? 'This link has expired' : 'That didn’t go through'}>
+      <p className="text-xl leading-snug mt-5" style={muted}>
+        {status === 'invalid'
+          ? 'It may have been used already, or copied only in part.'
+          : 'The server didn’t answer. Reload the page to try again.'}
+      </p>
+      <EmailForm intro="Or get a fresh link: enter the address you subscribed with." />
+    </Shell>
+  );
 };
 
 export default Unsubscribe;
